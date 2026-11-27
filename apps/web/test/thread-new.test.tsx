@@ -34,7 +34,7 @@ describe("Nova thread", () => {
     const sent = posts(state);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.args[2]).toMatchObject({ body: "Revisão das capas de dezembro" });
-    expect((sent[0]?.args[2] as { threadId?: string | null }).threadId ?? null).toBeNull();
+    expect((sent[0]?.args[2] as { threadId?: string | null } | undefined)?.threadId ?? null).toBeNull();
     // Its thread is open in the panel, the reply field ready.
     expect(searchOf(r)).toMatchObject({ reply: true });
     expect(typeof searchOf(r).thread).toBe("string");

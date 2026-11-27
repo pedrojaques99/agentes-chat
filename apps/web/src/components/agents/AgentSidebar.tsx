@@ -5,12 +5,23 @@ import {
   browserSiteUrl,
   useAgentDetail,
   useBrowserHandoffMutations,
+  useComputerSetup,
   useDesktopPicture,
   useIssues,
+  useModels,
   useRoutines,
   useUsage,
 } from "@agenteschat/client";
-import { entryButton, entryLine, entryState, pictureWhen, surfaceOf } from "@agenteschat/client/lib/agent-computer";
+import {
+  entryButton,
+  entryKind,
+  entryLine,
+  entryPortrait,
+  entryState,
+  pictureWhen,
+  surfaceOf,
+} from "@agenteschat/client/lib/agent-computer";
+import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { managesAgent, seesDetails } from "@agenteschat/client/lib/audience";
 import { computerName } from "@agenteschat/client/lib/computer";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
@@ -22,7 +33,7 @@ import { agentFaceWord } from "@agenteschat/client/lib/presence";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { Button, GroupHeading, Icon, InfoHint, PresenceBadge, Switch } from "@agenteschat/ui";
+import { Button, ComputerPortrait, GroupHeading, Icon, InfoHint, PresenceBadge, Switch } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -45,7 +56,7 @@ import { useNow } from "@/hooks/useNow";
 import { agentLine, useAgentPresence } from "@/hooks/usePresence";
 import { useWindowActive } from "@/hooks/useWindowActive";
 import { useToast } from "@/lib/toast";
-import { hasFired, routineTitle, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
+import { hasFired, isDoneOnce, routineTitle, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
 import { useStreams } from "@/realtime/context";
 import "./agent-sidebar.css";
 
@@ -64,21 +75,23 @@ export function AgentSidebar({ agent, onClose }: { agent: Agent; onClose?: () =>
   const body = (
     <ErrorBoundary resetKey={agent} fallback={() => null}>
       <AgentHead agent={agent} />
-      {seesDetails(agent) && (
-        <>
-          <ComputerSection agent={agent} />
-          <RoutinesSection agent={agent} />
-        </>
-      )}
-      {isRightHand(agent) ? (
-        // Each person's DM with the right hand thinks with their own AI (ADR 0137 §11).
-        <Section title={t("agentSide.thinks")} hint={mineHint}>
-          <RightHandMineRow agent={agent} />
-        </Section>
-      ) : (
-        seesDetails(agent) && <ThinksSection agent={agent} />
-      )}
-      {seesDetails(agent) && <TasksSection agent={agent} />}
+      <Sections agent={agent}>
+        {seesDetails(agent) && (
+          <>
+            <ComputerSection agent={agent} />
+            <RoutinesSection agent={agent} />
+          </>
+        )}
+        {isRightHand(agent) ? (
+          // Each person's DM with the right hand thinks with their own AI (ADR 0137 §11).
+          <Section title={t("agentSide.thinks")} hint={mineHint}>
+            <RightHandMineRow agent={agent} />
+          </Section>
+        ) : (
+          seesDetails(agent) && <ThinksSection agent={agent} />
+        )}
+        {seesDetails(agent) && <TasksSection agent={agent} />}
+      </Sections>
     </ErrorBoundary>
   );
   if (!onClose) {
@@ -89,6 +102,30 @@ export function AgentSidebar({ agent, onClose }: { agent: Agent; onClose?: () =>
     );
   }
   return <FloatingSide onClose={onClose}>{body}</FloatingSide>;
+}
+
+/**
+ * Its computer, routines, brain and tasks: they show together, once each has what it draws (or failed to get it), so
+ * none pushes the next down when its data comes (laid out but unseen until then).
+ */
+function Sections({ agent, children }: { agent: Agent; children: ReactNode }) {
+  const { org } = useOrg();
+  const computer = useAgentComputer(agent);
+  const setup = useComputerSetup(org.id);
+  const reads = [
+    useRoutines(org.id),
+    useAgentDetail(org.id, agent.id),
+    useUsage(org.id),
+    useIssues(org.id),
+    useModels(),
+  ];
+  const computerKnown = computer.ready || computer.desktopQ.isError || setup.isError;
+  const pending = seesDetails(agent) && (!computerKnown || reads.some((q) => q.isPending));
+  return (
+    <div className="dm-side__secs" data-pending={pending || undefined}>
+      {children}
+    </div>
+  );
 }
 
 function FloatingSide({ onClose, children }: { onClose: () => void; children: ReactNode }) {
@@ -263,7 +300,7 @@ function ComputerSection({ agent }: { agent: Agent }) {
   const watch = t("browser.card.watch");
   return (
     <Section title={t("agentComputer.button")}>
-      {picture && (
+      {picture ? (
         <button
           type="button"
           className="dm-side__screen"
@@ -277,6 +314,12 @@ function ComputerSection({ agent }: { agent: Agent }) {
             <Icon name="fullscreen" size={14} />
           </span>
         </button>
+      ) : (
+        shows && (
+          <div className="dm-side__noscreen">
+            <ComputerPortrait kind={entryKind(f.edition, view.machine)} state={entryPortrait(state, f.setup)} />
+          </div>
+        )
       )}
       <p className="dm-side__using">
         <b>
@@ -295,7 +338,7 @@ function ComputerSection({ agent }: { agent: Agent }) {
           </Button>
         ) : button === "choose" ? (
           !isRightHand(agent) &&
-          (managesAgent(agent) || agent.ownerUserId === me.user.id) && (
+          (managesAgent(agent) || ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) && (
             <Button
               size="sm"
               onClick={() =>
@@ -344,7 +387,8 @@ function RoutinesSection({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const routines = useRoutines(org.id);
-  const mine = (routines.data ?? []).filter((r) => r.agentId === agent.id);
+  // A one-off that already fired and finished is past: it stays in Routines, under its done ones, not here.
+  const mine = (routines.data ?? []).filter((r) => r.agentId === agent.id && !isDoneOnce(r));
   if (mine.length === 0) return null;
   return (
     <Section
@@ -396,7 +440,8 @@ function ThinksSection({ agent }: { agent: Agent }) {
   const thinks = useAgentThinks(agent);
   const detail = useAgentDetail(org.id, agent.id);
   const admin = managesAgent(agent);
-  const owner = agent.ownerUserId ? dir.memberById.get(agent.ownerUserId) : undefined;
+  // A person's name or, when a role answers for it, the role's (ADR 0085, addendum of 2026-11-21).
+  const owner = dir.ownerName(agent);
   const usage = useUsage(org.id);
   const used = detail.data?.budgetUsedPercent ?? 0;
   const spent = usage.data?.find((u) => u.agentId === agent.id)?.costUsd;
@@ -415,7 +460,7 @@ function ThinksSection({ agent }: { agent: Agent }) {
         )}
         <div>
           <dt>{t("agentSide.owner")}</dt>
-          <dd>{owner?.name ?? t("newAgent.noOwnerOption")}</dd>
+          <dd>{owner ?? t("newAgent.noOwnerOption")}</dd>
         </div>
         {detail.data && usageShown(agent.brain, used).budget && (
           <div>

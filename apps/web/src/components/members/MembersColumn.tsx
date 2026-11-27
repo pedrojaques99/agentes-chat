@@ -1,10 +1,9 @@
 import type { Agent, Channel, Member } from "@agenteschat/client";
-import { agentStateIn, useAiStatus, useChannels, useRoles } from "@agenteschat/client";
-import { WORK_TICK_MS, workLine, workLineText } from "@agenteschat/client/lib/agent-work";
+import { agentStateIn, useChannelName, useRoles } from "@agenteschat/client";
+import { WORK_TICK_MS, workLine } from "@agenteschat/client/lib/agent-work";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { memberGroups } from "@agenteschat/client/lib/member-groups";
-import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import {
   agentFaceWord,
   agentMemberLine,
@@ -12,18 +11,21 @@ import {
   agentWhyKey,
   isOutOfOffice,
 } from "@agenteschat/client/lib/presence";
-import { Avatar, Button, Icon, matchesWords, OPEN_LAYER, PixelSpinner, RoleMark, SearchField } from "@agenteschat/ui";
+import { Avatar, Button, Icon, matchesWords, OPEN_LAYER, OrbitGlyph, RoleMark, SearchField } from "@agenteschat/ui";
 import { type KeyboardEvent, type TouchEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
 import { ChannelPinsButton } from "@/components/ChannelPins";
+import { arrivalProps } from "@/components/lodi-cursor/arrivals";
+import { useRowsDrawIn } from "@/components/lodi-cursor/runner";
 import { useNow } from "@/components/missions/MissionBits";
 import { useOrg } from "@/components/org-context";
 import { StatusLine } from "@/components/Presence";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { unshownRow } from "@/components/Sidebar";
-import { AgentTrail, colorOf } from "@/components/Sky";
+import { ChannelThreadsButton } from "@/components/threads/ThreadLines";
+import { useArrived } from "@/hooks/useArrived";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useModalSheet } from "@/hooks/useModalSheet";
 import {
@@ -34,7 +36,9 @@ import {
   useAgentsWorking,
   usePersonPresence,
   usePresences,
+  usePresencesLoaded,
 } from "@/hooks/usePresence";
+import { lookOf } from "@/lib/look";
 import { useStreams } from "@/realtime/context";
 import "./members.css";
 
@@ -49,6 +53,8 @@ interface Lists {
   agents: Agent[];
   /** Who manages the channel: "Adicionar pessoa ou agente" at the bottom, the channel details' add flow. */
   onAdd?: () => void;
+  /** Its members still loading: laid out but unseen, so the rows never push "Adicionar" down as they come. */
+  pending?: boolean;
 }
 
 /** The channel's members on the right, as Discord's: grouped by the owner, hoisted roles, agents, online, offline. */
@@ -124,6 +130,7 @@ export function MembersSheet({
               <span>{channel.name}</span>
             </span>
             <span className="members-sheet__acts">
+              {isMember && <ChannelThreadsButton channelId={channel.id} channelName={channel.name} />}
               {isMember && <ChannelPinsButton channelId={channel.id} channelName={channel.name} />}
               <button
                 type="button"
@@ -162,11 +169,15 @@ export function MembersSheet({
 }
 
 // The right hand (ADR 0137) is in no channel and isn't listed as a member: an @mention reaches it anywhere.
-function MembersList({ channelId, people, agents, onAdd }: Lists) {
+function MembersList({ channelId, people, agents, onAdd, pending }: Lists) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const presences = usePresences();
-  const roles = useRoles(org.id).data?.roles ?? [];
+  const rolesRead = useRoles(org.id);
+  const roles = rolesRead.data?.roles ?? [];
+  // Who is online and the hoisted roles group the rows: until both are in, the column waits unseen.
+  const presencesLoaded = usePresencesLoaded();
+  const waiting = pending || !presencesLoaded || rolesRead.isPending;
   const busyKey = useStreams((s) =>
     agents
       .filter((a) => agentStateIn(s, a.id) !== "idle")
@@ -179,10 +190,13 @@ function MembersList({ channelId, people, agents, onAdd }: Lists) {
   const heard = new Set(busyKey.split(" "));
   const busy = new Set([...heard, ...atWork]);
   const off = useAgentOff();
-  // "Sem IA conectada" under every agent distinguishes none of them: when all of them lack an AI, the composer's strip
-  // says it once; the rows keep the caption only when some agents differ.
-  const ai = useAiStatus(org.id).data;
-  const allNoAi = !!ai && agents.length > 0 && agents.every((a) => aiStateOf(ai, a.id) === "no_ai");
+  // Someone joining while the column shows: their row opens its room and draws itself in (an agent's face bursts).
+  const arrived = useArrived(
+    [...people.map((p) => p.userId), ...agents.map((a) => a.id)],
+    people.length + agents.length > 0,
+  );
+  const list = useRef<HTMLDivElement>(null);
+  useRowsDrawIn(list);
   const groups = memberGroups({
     people,
     agents,
@@ -208,7 +222,7 @@ function MembersList({ channelId, people, agents, onAdd }: Lists) {
         : t(key === "online" ? "presence.online" : "presence.offline");
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: arrow keys between the row buttons
-    <div className="members-side__groups" onKeyDown={onKey}>
+    <div ref={list} className="members-side__groups" data-pending={waiting || undefined} onKeyDown={onKey}>
       <h2 className="members-side__title">{t("members.title")}</h2>
       {groups.map((g) => {
         const label = g.role?.name ?? name(g.key);
@@ -231,11 +245,20 @@ function MembersList({ channelId, people, agents, onAdd }: Lists) {
             {rows.map((r) =>
               r.kind === "person" ? (
                 <ErrorBoundary key={r.person.userId} resetKey={r.person} fallback={unshownRow}>
-                  <PersonRow member={r.person} you={r.person.userId === me.user.id} />
+                  <PersonRow
+                    member={r.person}
+                    you={r.person.userId === me.user.id}
+                    arrival={arrivalProps(arrived, r.person.userId)}
+                  />
                 </ErrorBoundary>
               ) : (
                 <ErrorBoundary key={r.agent.id} resetKey={r.agent} fallback={unshownRow}>
-                  <AgentRow agent={r.agent} channelId={channelId} busy={busy.has(r.agent.id)} quietNoAi={allNoAi} />
+                  <AgentRow
+                    agent={r.agent}
+                    channelId={channelId}
+                    busy={busy.has(r.agent.id)}
+                    arrival={arrivalProps(arrived, r.agent.id)}
+                  />
                 </ErrorBoundary>
               ),
             )}
@@ -260,7 +283,16 @@ function MembersList({ channelId, people, agents, onAdd }: Lists) {
 }
 
 /** A person: their face with the badge, the crown on an owner, and their line (or away/busy when they wrote none). */
-function PersonRow({ member: m, you }: { member: Member; you: boolean }) {
+function PersonRow({
+  member: m,
+  you,
+  arrival,
+}: {
+  member: Member;
+  you: boolean;
+  /** Its marks while it lands (`arrivalProps`). */
+  arrival?: ReturnType<typeof arrivalProps>;
+}) {
   const { t, i18n } = useTranslation();
   const shown = usePersonPresence(m.userId);
   // Yourself hidden: your badge says so, and the row reads offline as everyone else sees it.
@@ -282,12 +314,13 @@ function PersonRow({ member: m, you }: { member: Member; you: boolean }) {
       <span
         id={shows}
         className="members-side__inner"
+        {...arrival}
         data-presence={looks}
         title={seen ? `${word} · ${t("presence.seen", { when: relativeTime(t, i18n.language, seen) })}` : undefined}
       >
         <Avatar size="sm" name={m.name} imageUrl={m.avatarUrl ?? m.image} presence={presence} presenceLabel={word} />
         <span className="members-side__text">
-          <span className="members-side__name ac-captop">
+          <span className="members-side__name">
             <span className="members-side__label">{m.name}</span>
             {m.role === "owner" && (
               <span className="members-side__crown" role="img" aria-label={owner} title={owner}>
@@ -317,21 +350,22 @@ function AgentRow({
   agent,
   channelId,
   busy,
-  quietNoAi,
+  arrival,
 }: {
   agent: Agent;
   channelId: string;
   busy: boolean;
-  /** Every listed agent lacks an AI: the composer's strip says it, so no row repeats it. */
-  quietNoAi: boolean;
+  /** Its marks while it lands (`arrivalProps`). */
+  arrival?: ReturnType<typeof arrivalProps>;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const channels = useChannels(org.id).data;
   const state = useStreams((s) => agentStateIn(s, agent.id, channelId));
   const shown = useAgentPresence(agent.id);
   const work = shown?.work ?? null;
+  // The name of where it works alone: the whole list moves with every message's unread count.
+  const workChannel = useChannelName(org.id, work?.channelId);
   const clock = useNow(work !== null, WORK_TICK_MS);
   const now = workLine(
     t,
@@ -339,7 +373,7 @@ function AgentRow({
     work,
     {
       agentName: (id) => dir.agentById.get(id)?.name,
-      channelName: (id) => channels?.find((c) => c.id === id)?.name,
+      channelName: () => workChannel,
       here: channelId,
     },
     clock,
@@ -348,19 +382,30 @@ function AgentRow({
   // One short line here; the whole one in the row's title and on its profile card.
   const line = shown?.line ? agentStatusShort(t, shown.line, i18n.language) : null;
   const full = agentLine(t, shown?.line ?? null, i18n.language)?.text;
-  const why = shown ? agentWhyKey(shown.presence, shown.noAi) : null;
-  // The caption left because it repeated the strip's: the row is the name alone, not its role put in its place.
-  const quiet = quietNoAi && why === "noAi";
-  const under = agentMemberLine(now, line, quiet ? null : why);
+  const under = agentMemberLine(now, line, shown ? agentWhyKey(shown.presence, shown.noAi) : null);
+  // Its work in words, where it is included ("Working · here · 3 min"): the line under the name only says the status.
+  const workWords = now ? [now.text, now.place, now.time].filter(Boolean).join(" · ") : null;
   // What it does here now (a run this tab hears), else its work's words: the orbit's label and the row's title.
   const doing =
     state !== "idle"
       ? t(`channel.agentState.${state}`)
       : work?.state === "working"
-        ? (now && workLineText(now)) || agentFaceWord(t, "working")
+        ? workWords || agentFaceWord(t, "working")
         : null;
   // Under the name, one line of one height: `agentMemberLine`, else its role (the agent's fixed label) as a tag, else its
-  // presence. Working here is the pixel orbit beside its name, so the row never jumps.
+  // presence. Working, its face wears the orbit, so the row never jumps; the orbit says it, so its "working" badge goes.
+  const atWork = doing !== null || shown?.presence === "working";
+  const face = (
+    <AgentAvatar
+      agentId={agent.id}
+      channelId={channelId}
+      size="sm"
+      name={agent.name}
+      presence={atWork && shown?.presence === "working" ? null : (shown?.presence ?? null)}
+      presenceLabel={word ?? undefined}
+      asleep={isOutOfOffice(shown?.line)}
+    />
+  );
   const shows = useId();
   return (
     <ProfileTrigger
@@ -373,37 +418,29 @@ function AgentRow({
       <span
         id={shows}
         className="members-side__inner"
+        {...arrival}
+        data-arriving-agent={arrival && "data-arriving" in arrival ? agent.id : undefined}
         data-presence={shown?.presence}
         data-busy={busy || undefined}
-        title={
-          [doing ?? (now && workLineText(now)) ?? full ?? word, agent.role].filter(Boolean).join(" · ") || undefined
-        }
+        title={[doing ?? workWords ?? full ?? word, agent.role].filter(Boolean).join(" · ") || undefined}
       >
-        {busy && <AgentTrail color={colorOf(agent)} />}
-        <AgentAvatar
-          agentId={agent.id}
-          channelId={channelId}
-          size="sm"
-          name={agent.name}
-          presence={shown?.presence ?? null}
-          presenceLabel={word ?? undefined}
-          asleep={isOutOfOffice(shown?.line)}
-        />
+        {atWork ? <OrbitGlyph appearance={lookOf(agent)}>{face}</OrbitGlyph> : face}
         <span className="members-side__text">
-          <span className="members-side__name ac-captop">
+          <span className="members-side__name">
             <span className="members-side__label">{agent.name}</span>
-            {doing && <PixelSpinner size={14} color={colorOf(agent)} label={doing} className="members-side__spin" />}
           </span>
+          {/* What it does, for screen readers, after its name (the orbit before it says it to the eye). */}
+          {atWork && (doing ?? word) && <span className="ac-visually-hidden">{doing ?? word}</span>}
           {under?.work ? (
             <AgentWorkLine line={under.work} className="members-side__line" />
           ) : under?.line ? (
             <StatusLine {...under.line} className="members-side__line" />
           ) : under?.why ? (
             <span className="members-side__line">{t(`presence.agentWhy.${under.why}`)}</span>
-          ) : agent.role && !quiet ? (
+          ) : agent.role ? (
             <span className="members-side__line ac-tag">{agent.role}</span>
           ) : (
-            !quiet && word && <span className="members-side__line">{word}</span>
+            word && <span className="members-side__line">{word}</span>
           )}
         </span>
       </span>

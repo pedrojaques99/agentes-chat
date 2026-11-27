@@ -166,7 +166,10 @@ describe("a link to a message far back", () => {
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-2`, { api: createFakeApi(state) });
     await settle(10);
     expect(row("far-2")?.classList.contains("ac-msg--focus")).toBe(true);
-    expect(state.calls.find((c) => c.method === "chat.messages")?.args[1]).toEqual({ around: "far-2", limit: 200 });
+    expect(state.calls.find((c) => c.method === "chat.messages")?.args[1]).toMatchObject({
+      around: "far-2",
+      limit: 200,
+    });
     // Only the page around it: the latest messages wait below the gap.
     expect(row("far-5999")).toBeNull();
     expect(document.body.textContent).not.toContain("Essa mensagem não está disponível.");
@@ -218,5 +221,45 @@ describe("a link to a message far back", () => {
     );
     expect(document.body.textContent).not.toContain("para trás");
     expect(row("far-299")).not.toBeNull();
+  });
+});
+
+describe("a message of the conversation asked for inside one of its threads", () => {
+  const OUTSIDE = "00000000-0000-4000-8000-0000000000e5";
+  const GONE = "00000000-0000-4000-8000-0000000000ef";
+  const missing = "Essa mensagem não está disponível. Ela pode ter sido apagada ou não estar visível para você.";
+  /** #eng's thread, and a long work's report at #eng's top level, outside it. */
+  function withReport() {
+    const state = withLinks("oi");
+    state.messages.push({
+      id: OUTSIDE,
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "person" as const, id: "u-joao" },
+      body: "o relatório da migração",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: new Date().toISOString(),
+    });
+    return state;
+  }
+
+  test("it opens in the conversation, at it, never a toast saying it's gone", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/threads/${TARGET}?m=${OUTSIDE}`, {
+      api: createFakeApi(withReport()),
+    });
+    await settle(12);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    expect(document.querySelector(`[data-message-id="${OUTSIDE}"]`)?.classList.contains("ac-msg--focus")).toBe(true);
+    expect(document.body.textContent).not.toContain(missing);
+  });
+
+  test("one that is nowhere still says so, and the thread stays open", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/threads/${TARGET}?m=${GONE}`, {
+      api: createFakeApi(withReport()),
+    });
+    await settle(12);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/${TARGET}`);
+    expect(document.body.textContent).toContain(missing);
   });
 });

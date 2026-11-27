@@ -9,6 +9,7 @@ import {
   gte,
   inArray,
   isNull,
+  lt,
   ne,
   or,
   schema,
@@ -45,6 +46,24 @@ export const ACTIVE_RUN_STATUSES = ["queued", "running", "waiting_approval", "wa
  */
 export const RELEASE_REASONS = ["done", "failed", "canceled", "interrupted", "swept", "held"] as const;
 export type ReleaseReason = (typeof RELEASE_REASONS)[number];
+
+/** Whether one of these messages (a run's unread ones) is a person's, not deleted: someone wrote, not an event. */
+export async function personAmong(db: Executor, orgId: string, ids: string[]): Promise<boolean> {
+  if (ids.length === 0) return false;
+  const [row] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        inArray(messages.id, ids),
+        eq(messages.authorType, "person"),
+        isNull(messages.deletedAt),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
 
 /**
  * The message a person stopped this run to send ("Parar e mandar" to a computer brain, whose turn can't be cut
@@ -114,21 +133,119 @@ export async function queueAfterRun(db: Executor, runId: string, messageId: stri
 }
 
 /**
- * Takes the run's unread messages (the inbox is emptied): the executor reads them, or hands them on. What waits for
- * after the task (`afterMessageIds`) stays: only an ending hands it on.
+ * A message that went into the run's task but isn't for its agent (`steerHandling` `elsewhere`, ADR 0112 addendum of
+ * 2026-11-19): out of its inbox while still unread, and out of the message's `steeredRunIds`, so nothing reads it as
+ * sent to that run (a reload's receipts, who wrote into the run, the router's history). False: read already, or the
+ * run no longer takes messages.
  */
-export async function takeInbox(db: Executor, runId: string): Promise<string[]> {
+export async function releaseFromRun(
+  db: Database,
+  run: Pick<AgentRun, "id" | "orgId">,
+  message: { id: string; createdAt: Date },
+): Promise<boolean> {
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({ pending: agentRuns.pendingMessageIds })
-      .from(agentRuns)
-      .where(eq(agentRuns.id, runId))
-      .for("update");
-    const ids = row?.pending ?? [];
-    if (ids.length === 0) return [];
-    await tx.update(agentRuns).set({ pendingMessageIds: [] }).where(eq(agentRuns.id, runId));
-    return ids;
+    const released = await tx
+      .update(agentRuns)
+      .set({
+        pendingMessageIds: sql`array_remove(${agentRuns.pendingMessageIds}, ${message.id}::uuid)`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(agentRuns.id, run.id),
+          inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+          sql`${message.id}::uuid = any(${agentRuns.pendingMessageIds})`,
+        ),
+      )
+      .returning({ id: agentRuns.id });
+    if (released.length === 0) return false;
+    const runs = sql`coalesce(${messages.meta}->'steeredRunIds', '[]'::jsonb) - ${run.id}::text`;
+    await tx
+      .update(messages)
+      .set({
+        meta: sql`case when jsonb_array_length(${runs}) = 0 then ${messages.meta} - 'steeredRunIds'
+          else jsonb_set(${messages.meta}, '{steeredRunIds}', ${runs}) end`,
+      })
+      .where(and(eq(messages.orgId, run.orgId), eq(messages.id, message.id), sentSince(message)));
+    return true;
   });
+}
+
+/** Bounds a statement on one message to its month's partition (its date in the app is the database's, cut to ms). */
+const sentSince = (message: { createdAt: Date }) =>
+  gte(messages.createdAt, new Date(message.createdAt.getTime() - 1000));
+
+/**
+ * Marks a message whose triage is under way (`meta.triage`, ADR 0112 addendum of 2026-11-19): a run's step waits for
+ * it a moment (`takeInbox`, `unreadNow` with `awaitTriage`) instead of reading first what may be for someone else. Cleared
+ * when the judge answers.
+ */
+export async function markTriage(db: Executor, message: Pick<Message, "id" | "orgId" | "createdAt">, on: boolean) {
+  await db
+    .update(messages)
+    .set({ meta: on ? sql`${messages.meta} || '{"triage":true}'::jsonb` : sql`${messages.meta} - 'triage'` })
+    .where(and(eq(messages.orgId, message.orgId), eq(messages.id, message.id), sentSince(message)));
+}
+
+/**
+ * How long a run waits at most for the triage of a message in its inbox (`markTriage`, ADR 0112 addendum of
+ * 2026-11-19), counted from the message's send: it may be for someone else (`releaseFromRun`), and a step that took it
+ * first would answer it. The judge answers in about a second; past this, the run reads it as before.
+ */
+export const TRIAGE_GRACE_MS = 2_000;
+const TRIAGE_POLL_MS = 150;
+
+/**
+ * SQL, read beside a run's inbox: one of its messages is under triage (`meta.triage`), sent less than
+ * `TRIAGE_GRACE_MS` ago on the database's clock (a triage that never ended holds nothing longer).
+ */
+const underTriage = sql<boolean>`exists (select 1 from ${messages} tm where tm.org_id = ${agentRuns.orgId}
+  and tm.id = any(${agentRuns.pendingMessageIds}) and tm.meta ? 'triage'
+  and tm.created_at > clock_timestamp() - ${`${TRIAGE_GRACE_MS} milliseconds`}::interval)`;
+
+/**
+ * Takes the run's unread messages (the inbox is emptied): the executor reads them, or hands them on. What waits for
+ * after the task (`afterMessageIds`) stays: only an ending hands it on. `awaitTriage`: while one of them is under
+ * triage, it waits for it (at most `TRIAGE_GRACE_MS`), in the same read, so nothing under triage costs no statement.
+ */
+export async function takeInbox(
+  db: Executor,
+  runId: string,
+  options: { awaitTriage?: boolean } = {},
+): Promise<string[]> {
+  const deadline = Date.now() + TRIAGE_GRACE_MS;
+  for (;;) {
+    const taken = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ pending: agentRuns.pendingMessageIds, triaging: options.awaitTriage ? underTriage : sql`false` })
+        .from(agentRuns)
+        .where(eq(agentRuns.id, runId))
+        .for("update");
+      const ids = row?.pending ?? [];
+      if (ids.length === 0) return [];
+      if (row?.triaging && Date.now() < deadline) return null;
+      await tx.update(agentRuns).set({ pendingMessageIds: [] }).where(eq(agentRuns.id, runId));
+      return ids;
+    });
+    if (taken) return taken;
+    await Bun.sleep(TRIAGE_POLL_MS);
+  }
+}
+
+/**
+ * The run's unread messages as they are now, without taking them. `awaitTriage`: once none is under triage (at most
+ * `TRIAGE_GRACE_MS`), in the same read.
+ */
+export async function unreadNow(db: Executor, runId: string, options: { awaitTriage?: boolean } = {}) {
+  const deadline = Date.now() + TRIAGE_GRACE_MS;
+  for (;;) {
+    const [row] = await db
+      .select({ pending: agentRuns.pendingMessageIds, triaging: options.awaitTriage ? underTriage : sql`false` })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    if (!row?.triaging || Date.now() >= deadline) return row?.pending ?? [];
+    await Bun.sleep(TRIAGE_POLL_MS);
+  }
 }
 
 /**
@@ -141,7 +258,10 @@ export async function takeInbox(db: Executor, runId: string): Promise<string[]> 
 export async function releaseInbox(
   db: Database,
   pubsub: PubSub | undefined,
-  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "trigger">,
+  run: Pick<
+    AgentRun,
+    "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread" | "trigger"
+  >,
   options: { reason: ReleaseReason; exclude?: string[] },
 ): Promise<{ runId: string; messageIds: string[] } | null> {
   const taken = await takeToHandOn(db, run).catch(() => [] as string[]);
@@ -157,7 +277,10 @@ export async function releaseInbox(
 export async function handOnMessages(
   db: Database,
   pubsub: PubSub | undefined,
-  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "trigger">,
+  run: Pick<
+    AgentRun,
+    "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread" | "trigger"
+  >,
   messageIds: string[],
 ): Promise<{ runId: string; messageIds: string[] } | null> {
   if (messageIds.length === 0) return null;
@@ -240,6 +363,53 @@ export async function passedOnTo(db: Executor, orgId: string, workId: string, id
   return rows.map((m) => m.id);
 }
 
+/** The requests `heldHere` tells a run about: another run's of the agent in its conversation, not settled yet. */
+const heldHereWhere = (
+  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread">,
+) =>
+  and(
+    eq(approvals.orgId, run.orgId),
+    eq(approvals.agentId, run.agentId),
+    eq(approvals.channelId, run.channelId),
+    // Waiting for a person, or approved and waiting its turn behind a request asked before it (ADR 0182).
+    or(
+      eq(approvals.status, "pending"),
+      and(eq(approvals.status, "approved"), isNull(approvals.result), isNull(approvals.runAt)),
+    ),
+    ne(agentRuns.id, run.id),
+    inArray(agentRuns.status, ["waiting_approval", "waiting_input"]),
+    or(eq(agentRuns.threadRootId, run.threadRootId), replyThreadOf(run) ? undefined : inChannelRun(sql`${agentRuns}`)),
+  );
+
+/**
+ * What a run's new requests wait for once approved (`approvals.after_ids`, ADR 0182 addendum of 2026-11-24): the
+ * requests `heldHere` tells it about that were asked before it started. A background run is told none.
+ */
+export async function heldHereIds(
+  db: Executor,
+  run: Pick<
+    AgentRun,
+    | "id"
+    | "orgId"
+    | "agentId"
+    | "channelId"
+    | "threadRootId"
+    | "triggerMessageId"
+    | "replyInThread"
+    | "background"
+    | "createdAt"
+  >,
+): Promise<string[]> {
+  if (run.background) return [];
+  const rows = await db
+    .select({ id: approvals.id })
+    .from(approvals)
+    .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
+    .where(and(heldHereWhere(run), lt(approvals.createdAt, run.createdAt)))
+    .limit(50);
+  return rows.map((r) => r.id);
+}
+
 /**
  * What this agent's other runs in the same conversation still wait on (a person's approval). A run waiting
  * on a decision takes no new message (`holdsMessages`: the decision may take hours), so a message sent
@@ -250,30 +420,13 @@ export async function passedOnTo(db: Executor, orgId: string, workId: string, id
  */
 export async function heldHere(
   db: Executor,
-  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId">,
+  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread">,
 ): Promise<string | null> {
   const rows = await db
     .select({ title: approvals.title, params: approvals.params, status: approvals.status })
     .from(approvals)
     .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
-    .where(
-      and(
-        eq(approvals.orgId, run.orgId),
-        eq(approvals.agentId, run.agentId),
-        eq(approvals.channelId, run.channelId),
-        // Waiting for a person, or approved and waiting its turn behind a request asked before it (ADR 0182).
-        or(
-          eq(approvals.status, "pending"),
-          and(eq(approvals.status, "approved"), isNull(approvals.result), isNull(approvals.runAt)),
-        ),
-        ne(agentRuns.id, run.id),
-        inArray(agentRuns.status, ["waiting_approval", "waiting_input"]),
-        or(
-          eq(agentRuns.threadRootId, run.threadRootId),
-          replyThreadOf(run) ? undefined : inChannelRun(sql`${agentRuns}`),
-        ),
-      ),
-    )
+    .where(heldHereWhere(run))
     .orderBy(asc(approvals.createdAt))
     .limit(10);
   if (rows.length === 0) return null;
@@ -301,7 +454,10 @@ export async function heldHere(
  */
 export async function whileHeld(
   db: Executor,
-  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "workId">,
+  run: Pick<
+    AgentRun,
+    "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread" | "workId"
+  >,
 ): Promise<string | null> {
   // The pause: its last step of its own. Handing its inbox on (`handOn`) writes a step after the run it
   // started, which would hide that run and its trigger.
@@ -375,7 +531,10 @@ export async function whileHeld(
 async function handOn(
   db: Database,
   pubsub: PubSub | undefined,
-  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "trigger">,
+  run: Pick<
+    AgentRun,
+    "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread" | "trigger"
+  >,
   taken: string[],
   options: { reason: ReleaseReason; exclude?: string[] },
 ): Promise<{ runId: string; messageIds: string[] } | null> {
@@ -397,7 +556,11 @@ async function handOn(
       .from(messages)
       .where(and(eq(messages.orgId, run.orgId), inArray(messages.id, ids), isNull(messages.deletedAt)))
       .orderBy(asc(messages.createdAt))
-  ).filter((m) => !(betweenAgents && (m.meta.notice as { kind?: unknown } | undefined)?.kind === "consult_reply"));
+  ).filter((m) => {
+    const kind = (m.meta.notice as { kind?: unknown } | undefined)?.kind;
+    // A work's check-in or move note speaks to the turn it was delivered to: never a run of its own once that turn ends.
+    return kind !== "work_check_in" && !(betweenAgents && kind === "consult_reply");
+  });
   // The trigger: the last person's message, else the last notice (a routine's report, another agent's
   // answer: events the agent must act on), else another agent's call. The agent's own fast reply
   // (talker) is context only: it never starts a run by itself.
@@ -422,21 +585,25 @@ async function handOn(
             eq(agentConsultations.status, "open"),
           ),
         );
-    const out = await startOrJoinRun(tx, last, run.agentId, trigger);
+    // Where the run answered (ADR 0214): what it took goes on there.
+    const out = await startOrJoinRun(tx, last, run.agentId, trigger, { after: run });
     if (!out) return out;
     const taker = "created" in out ? out.created.id : out.joined;
+    // A new run that answers under the message that asked (ADR 0214) reads that thread, not the main timeline.
+    const thread = "created" in out && out.created.replyInThread ? out.created.threadRootId : null;
     const taken = [last.id];
     for (const m of rows) {
       if (m.id === last.id) continue;
       // One that may not reach the run that took them (a routine's report next to a person's message,
       // ADR 0053 §4) goes its own way.
       if (!(await mayJoin(tx, m, taker))) {
-        const own = await startOrJoinRun(tx, m, run.agentId, await triggerFor(tx, run, m));
+        const own = await startOrJoinRun(tx, m, run.agentId, await triggerFor(tx, run, m), { after: run });
         if (own) await adopt("created" in own ? own.created.id : own.joined, [m.id]);
         continue;
       }
-      // Joined a run that already read its context: the rest go to it too (a new run reads them in the conversation).
-      if ("joined" in out) await queueOnRun(tx, out.joined, m.id);
+      // Joined a run that already read its context: the rest go to it too. A new run reads them in its conversation,
+      // but for what it took from outside the thread it answers in: that comes to its inbox.
+      if ("joined" in out || (thread && m.id !== thread && m.threadId !== thread)) await queueOnRun(tx, taker, m.id);
       taken.push(m.id);
     }
     await adopt(taker, taken);

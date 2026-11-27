@@ -158,6 +158,44 @@ describe("web_fetch", () => {
     expect(out.content).toContain("your browser");
   });
 
+  test("on a self-hosted server, pages and DuckDuckGo go through the lending computer first (ADR 0237)", async () => {
+    const lentAsked: { org: string; url: string }[] = [];
+    let lending = true;
+    let broken = false;
+    const w = web(
+      {
+        "https://site.example.com/a": () => new Response("direct"),
+        "https://html.duckduckgo.com/": () => new Response(DDG),
+        "https://search.example.org/": () => new Response(JSON.stringify({ results: [] })),
+      },
+      {
+        searxngUrl: "https://search.example.org",
+        lent: async (orgId) =>
+          lending
+            ? async (url) => {
+                lentAsked.push({ org: orgId, url });
+                if (broken) throw new Error("the tunnel broke");
+                return new Response(url.includes("duckduckgo") ? DDG : "lent");
+              }
+            : null,
+      },
+    );
+    expect((await w.run("web_fetch", { url: "https://site.example.com/a" })).content).toContain("lent");
+    await w.run("web_search", { query: "notícias" });
+    // The search service the operator set never goes through someone's home connection.
+    expect(lentAsked).toEqual([
+      { org: "o", url: "https://site.example.com/a" },
+      { org: "o", url: "https://html.duckduckgo.com/html/?q=not%C3%ADcias" },
+    ]);
+    expect(w.asked).toContain("https://search.example.org/search?q=not%C3%ADcias&format=json");
+    expect(w.asked).not.toContain("https://site.example.com/a");
+    // A lent connection that fails, or none lent now: the usual way.
+    broken = true;
+    expect((await w.run("web_fetch", { url: "https://site.example.com/a" })).content).toContain("direct");
+    lending = false;
+    expect((await w.run("web_fetch", { url: "https://site.example.com/a" })).content).toContain("direct");
+  });
+
   test("every run may read the web, a routine's included", () => {
     const routine = { kind: "routine", personId: null, brief: null } as const;
     for (const name of ["web_search", "web_fetch"])
@@ -274,6 +312,35 @@ describe("the controller's untried verdict", () => {
     const criteria = verdict?.criteria ?? {};
     expect(criteria.done).toContain("also when it adds a caveat");
     expect(criteria.untried).toStartWith("What `request` asked for is still missing");
+  });
+
+  test("an answer already given is done: a plain 'I can't, because' on a rule or a refusal, a question back", async () => {
+    let asked: JudgeRequest | undefined;
+    const judge: Judge = {
+      name: "fake",
+      ask: async (request) => {
+        asked = request;
+        return { verdict: { choice: "done", probabilities: { done: 0.8 } } };
+      },
+    };
+    await continuationVerdict(judge, {
+      orgId: "o",
+      agentId: "a",
+      runId: "r",
+      request: "What is the email of the owner of the Example Co workspace?",
+      reply: "I can't get that email: the support tools never show what customers typed, a privacy rule of the tools.",
+      means: ["the web: `web_search`"],
+      tried: ["support_find(example co) → failed: Nothing for that reference."],
+      runKind: "conversation",
+    });
+    const criteria = (asked?.questions.verdict as { criteria: Record<string, string> } | undefined)?.criteria ?? {};
+    expect(criteria.done).toContain("So is a plain 'I can't, because…' whose because is a rule or a refusal");
+    expect(criteria.done).toContain("Going around a rule is not resourcefulness.");
+    expect(criteria.done).toContain("A question back that only the person can answer");
+    expect(criteria.untried).toContain("Nor a plain 'I can't, because…' on a rule or a refusal (see done).");
+    // What needs the person is still no wall, and a question for what its means could find is still untried.
+    expect(criteria.untried).toContain("a step that needs the person is never a blocker");
+    expect(criteria.untried).toContain("asked a person for information its means could find");
   });
 
   test("a call as the judge reads it", () => {

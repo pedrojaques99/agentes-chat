@@ -18,10 +18,12 @@ import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, GroupedList, GroupedRow, type HeaderAction, type IconName, Locked, Text, useToast } from "@/ui";
 import { KeyboardBar, TOOLBAR_HEIGHT } from "@/ui/auth/AuthScaffold";
+import { useReadableSide } from "@/ui/pane";
 import { useColors, useNow, usePullRefresh } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { BottomBar, copyText, type HeaderWordAction, MONO, PushedHeader, successHaptic } from "../shared/parts";
+import { useSplitGuard } from "../shared/SplitPanes";
 
 /**
  * What the workspace's settings screens share (each one a screen pushed with the platform's push, as Você's): the
@@ -128,6 +130,7 @@ function CompactPage({
 }: SettingsPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const side = useReadableSide();
   const refreshControl = usePageRefresh(onRefresh);
   // The docked action rides over the keyboard (over the system's bar too, with a form's ‹ ›): what it covers there
   // (its height less the home indicator's room, which drops behind the keyboard) is kept clear of a focused field.
@@ -161,7 +164,11 @@ function CompactPage({
         extraKeyboardSpace={toolbarRoom}
         {...(refreshControl ? { refreshControl } : {})}
         // A docked action holds the home indicator's room itself.
-        contentContainerStyle={[styles.body, { paddingBottom: bottom ? 24 : 24 + insets.bottom }]}
+        // On a large screen the form keeps to the readable column (ADR 0212).
+        contentContainerStyle={[
+          styles.body,
+          { paddingHorizontal: BODY_SIDE + side, paddingBottom: bottom ? 24 : 24 + insets.bottom },
+        ]}
       >
         {/* What is there as the screen opens doesn't fade in; what loads while it is watched does (`Loaded`). */}
         <Locked when={locked || busy || frozen} readable={frozen && !locked && !busy}>
@@ -183,19 +190,23 @@ function CompactPage({
 
 /**
  * Leaving a form with changes not saved asks first (back, the edge swipe, a replace), as editing an agent does: the
- * changes go only when the person says so. Returns `leave`, which a finished save calls before it goes on, so it isn't
+ * changes go only when the person says so. In a split's detail pane (ADR 0212) another row of the list replacing the
+ * form asks the same (`useSplitGuard`). Returns `leave`, which a finished save calls before it goes on, so it isn't
  * asked about what it just saved.
  */
 export function useUnsavedGuard(dirty: boolean): () => void {
   const { t } = useTranslation();
   const leaving = useRef(false);
-  usePreventRemove(dirty, ({ repeat }) => {
-    if (leaving.current) return repeat();
+  const ask = (repeat: () => void) =>
     Alert.alert(t("mobile.agentEdit.discardTitle"), t("mobile.agentEdit.discardText"), [
       { text: t("mobile.agentEdit.keepEditing"), style: "cancel" },
       { text: t("mobile.agentEdit.discard"), style: "destructive", onPress: repeat },
     ]);
+  usePreventRemove(dirty, ({ repeat }) => {
+    if (leaving.current) return repeat();
+    ask(repeat);
   });
+  useSplitGuard(dirty ? (go) => (leaving.current ? go() : ask(go)) : null);
   return () => {
     leaving.current = true;
   };
@@ -328,8 +339,11 @@ export function confirmAction({
   ]);
 }
 
-/** "Prefiro no Terminal" under a one-click button (the web's fold): the same switch as a command, shown on a tap. */
-export function TerminalFallback({ command }: { command: string | null }) {
+/**
+ * "Prefiro no Terminal" under a one-click button (the web's fold): the same switch as a command, shown on a tap.
+ * `label` names the fold where the command is the way without the app ("Sem o app lá? Use o Terminal").
+ */
+export function TerminalFallback({ command, label }: { command: string | null; label?: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!command) return null;
@@ -337,7 +351,11 @@ export function TerminalFallback({ command }: { command: string | null }) {
     <>
       <Gap />
       <GroupedList>
-        <GroupedRow icon="code" label={t("machines.access.preferTerminal")} onPress={() => setOpen((o) => !o)} />
+        <GroupedRow
+          icon="code"
+          label={label ?? t("machines.access.preferTerminal")}
+          onPress={() => setOpen((o) => !o)}
+        />
       </GroupedList>
       {open ? (
         <>
@@ -387,30 +405,52 @@ export function CommandBlock({ command, copiedTitle }: { command: string; copied
 }
 
 /** How far something went (a copy of files): a sunken track, the part done in ink. */
-export function Meter({ value, max, label }: { value: number; max: number; label: string }) {
+/** `segments`: `value` split into pieces from the left, each in its color, a hairline of track between them. */
+export function Meter({
+  value,
+  max,
+  label,
+  segments,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  segments?: readonly { key: string; value: number; color: string }[];
+}) {
   const c = useColors();
-  const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const share = (n: number) => (max > 0 ? Math.min(1, Math.max(0, n / max)) : 0);
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max, now: value }}
-      style={[styles.track, { backgroundColor: c.sunken }]}
+      style={[styles.track, segments?.length ? styles.segs : null, { backgroundColor: c.sunken }]}
     >
-      <View style={[styles.done, { width: `${share * 100}%`, backgroundColor: c.ink }]} />
+      {segments?.length ? (
+        segments.map((s) => (
+          <View key={s.key} style={[styles.seg, { width: `${share(s.value) * 100}%`, backgroundColor: s.color }]} />
+        ))
+      ) : (
+        <View style={[styles.done, { width: `${share(value) * 100}%`, backgroundColor: c.ink }]} />
+      )}
     </View>
   );
 }
 
+/** A form page's sides on a phone (the readable column's margins add to them on a large screen). */
+const BODY_SIDE = 16;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  body: { paddingHorizontal: 16, paddingTop: 4 },
+  body: { paddingHorizontal: BODY_SIDE, paddingTop: 4 },
   gap: { height: 14 },
   command: { paddingHorizontal: 14, paddingVertical: 12 },
   mono: { fontFamily: MONO, fontSize: 13, lineHeight: 19 },
   track: { height: 6, borderRadius: 999, overflow: "hidden" },
   done: { height: 6, borderRadius: 999 },
+  segs: { flexDirection: "row", gap: 1 },
+  seg: { height: 6 },
   uploading: {
     position: "absolute",
     top: 0,

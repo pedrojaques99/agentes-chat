@@ -1,5 +1,5 @@
 import type { Agent, Memory, MemoryKind } from "@agenteschat/client";
-import { useMemory, useMemoryAction, useProposals } from "@agenteschat/client";
+import { useMemory, useMemoryAction } from "@agenteschat/client";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { daysBetween, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -160,7 +160,6 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const memory = useMemory(org.id, agent.id);
-  const proposals = useProposals(org.id);
   const action = useMemoryAction(org.id, agent.id);
   const g = agentGrammar(agent.name);
   const [picked, setTab] = useState<MemoryTab | null>(null);
@@ -174,9 +173,6 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
   useLandOn(page, item, Boolean(linked));
   const items = filterMemories(all, tab, q);
   const count = (x: MemoryTab) => all.filter((m) => inMemoryTab(m, x)).length;
-  const pendingProposals = (proposals.data ?? []).filter((p) => p.agentId === agent.id && p.status === "pending");
-  // Nothing remembered at all: no search over nothing (the tabs stay, they are where things will be).
-  const bare = memory.isSuccess && all.length === 0 && !q;
 
   return (
     <div className="page page--full" ref={page}>
@@ -184,20 +180,7 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
         <Icon name="chevronLeft" />
         {t("memory.back", g)}
       </Link>
-      <PageHeader
-        title={t("memory.title", g)}
-        meta={t(modeKey(org, "memory.subtitle"), g)}
-        actions={
-          pendingProposals.length > 0 && (
-            <Button asChild>
-              <Link to="/org/$orgId/proposals" params={{ orgId: org.id }} search={{ agent: agent.id }}>
-                <Icon name="waiting" />
-                {t("memory.proposals", { count: pendingProposals.length })}
-              </Link>
-            </Button>
-          )
-        }
-      />
+      <PageHeader title={t("memory.title", g)} meta={t(modeKey(org, "memory.subtitle"), g)} />
 
       <div className="tabs-bar">
         <Tabs
@@ -212,20 +195,18 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
         >
           {null}
         </Tabs>
-        {!bare && (
-          <Toolbar
-            search={
-              <SearchField
-                aria-label={t("memory.search")}
-                placeholder={t("memory.searchPlaceholder", g)}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onClear={() => setQ("")}
-                clearLabel={t("filters.clearSearch")}
-              />
-            }
-          />
-        )}
+        <Toolbar
+          search={
+            <SearchField
+              aria-label={t("memory.search")}
+              placeholder={t("memory.searchPlaceholder", g)}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onClear={() => setQ("")}
+              clearLabel={t("filters.clearSearch")}
+            />
+          }
+        />
       </div>
 
       <List role="tabpanel" aria-label={t(`memory.tabs.${tab}`)}>
@@ -269,16 +250,6 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
               </span>
               {/* A row of ghosts: their words 16px apart, the last one on the item's padding line. */}
               <div className="ac-acts">
-                {(m.lowTrust || !m.verified) && (
-                  <Button
-                    variant="link"
-                    title={t("memory.confirmTitle")}
-                    disabled={action.isPending}
-                    onClick={() => action.mutate({ type: "confirm", id: m.id })}
-                  >
-                    {t("memory.confirm")}
-                  </Button>
-                )}
                 <Button variant="link" onClick={() => setEditing(m)}>
                   {t("memory.edit")}
                 </Button>

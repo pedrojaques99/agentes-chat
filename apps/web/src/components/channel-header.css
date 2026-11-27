@@ -253,7 +253,7 @@ html:not([data-pointer]) .channel__threads.ac-btn:focus-visible {
   .search-sheet {
     position: fixed;
     z-index: 40;
-    inset: 0;
+    inset: var(--window-top) 0 0;
     display: flex;
     flex-direction: column;
     background: var(--pane);
