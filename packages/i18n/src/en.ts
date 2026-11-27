@@ -2386,8 +2386,6 @@ export const en = {
     },
     sidebarSetup: {
       description: "Choose what stays in sight at the top of your sidebar. Just for you, in this workspace.",
-      usage: "By use",
-      usageHint: "Shows up if you use it a lot",
       always: "Always",
       more: "In More",
       auto: "When there's something",
@@ -2399,8 +2397,6 @@ export const en = {
       orderHint: "Drag or use the arrows. Agents first, for example.",
       moveSection: "Drag to move the {{name}} section, or click for options",
       moveTool: "Drag to move {{name}}",
-      hiddenAgents: "Hidden",
-      showAgent: "Show",
     },
     inviteHint: "By email or link",
     profileHint: "Name, photo and @",
@@ -2565,11 +2561,6 @@ export const en = {
   /** The agents in the sidebar's lists (ADR 0083, ADR 0260). */
   sidebarAgents: {
     showAll: "Show agents that don't talk to me",
-    hide: "Hide from sidebar",
-    hiddenToast: "{{name}} left the sidebar. Bring it back in Customize.",
-    collapseAll: "Collapse all",
-    expandAll: "Expand all",
-    organize: "Organize departments in Team",
     /** Under the agents, only when some aren't listed (they don't talk to me): it opens Team, where all are. */
     more_one: "1 more agent in Team",
     more_other: "{{count}} more agents in Team",
@@ -17132,6 +17123,7 @@ export const en = {
       windowsOneGemini:
         "On Windows, a computer uses one Gemini account at a time. Remove the other Gemini account from this computer to sign in with this one.",
       brainUnavailable: "This AI isn't set up on {{computer}} yet. Set it up there, or choose another one.",
+      personalMcpOwnerOnly: "Only who connected this computer can lend its own MCP servers to an agent.",
       offline: "{{name}} is offline right now. Try again once it's back.",
       paused: "{{name}} is paused: nothing new starts on it until it's resumed.",
       timeout: "The computer didn't answer in time. Try again.",
@@ -19219,7 +19211,6 @@ export const en = {
     title: "Settings",
     account: {
       plans: "Your plans' limits",
-      access: "Access",
       device: "On this device",
       /** Yours in this workspace, on every device: the tool summary under each agent reply, off by default. */
       activity: "Show what agents did under each reply",
@@ -19637,6 +19628,7 @@ export const en = {
       hidden: "In a private channel with {{agent}}",
       routine: "Routine {{name}}",
       created: "Agents they created",
+      createdAt: "created on {{date}}",
       audit: "See the agents' actions in Audit",
       noUse: "No use in this period.",
     },
@@ -20455,7 +20447,6 @@ export const en = {
       settingChannelLead: "choosing the agent responsible for a channel",
       readingConversation: "reading the conversation",
       usingTool: "using a tool",
-      usingNamedTool: "using {{tool}}",
     },
     tokens: "{{value}} tokens",
     sayHiAgent: "Say hi to {{name}}",

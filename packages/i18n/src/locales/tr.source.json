@@ -58710,5 +58710,29 @@
   },
   "live.sheet.fn.YEARFRAC": {
     "value": "The share of a year between two dates"
+  },
+  "agentPage": {
+    "work": {
+      "brain": {
+        "personalMcpTitle": "Use my MCP servers on this computer",
+        "personalMcpHint": "Claude Code also loads the MCP servers and settings you set up on this computer (Premiere, Figma desktop, local tools). Only you, who connected it, can turn this on."
+      }
+    }
+  },
+  "connectors": {
+    "can": {
+      "visantlabs": {
+        "1": "Read brand guidelines and past work",
+        "2": "Generate mockups and images (uses credits)"
+      }
+    },
+    "descriptions": {
+      "visantlabs": "Brand guidelines, mockups and image generation."
+    }
+  },
+  "errors": {
+    "machine": {
+      "personalMcpOwnerOnly": "Only who connected this computer can lend its own MCP servers to an agent."
+    }
   }
 }

@@ -2233,8 +2233,6 @@
     },
     "sidebarSetup": {
       "description": "Wähle, was oben in deiner Seitenleiste sichtbar bleibt. Nur für dich, in diesem Workspace.",
-      "usage": "Nach Nutzung",
-      "usageHint": "Erscheint, wenn du es oft nutzt",
       "always": "Immer",
       "more": "Unter Mehr",
       "auto": "Wenn etwas da ist",
@@ -2245,9 +2243,7 @@
       "order": "Reihenfolge der Bereiche",
       "orderHint": "Zieh oder nutze die Pfeile. Zum Beispiel Agenten zuerst.",
       "moveSection": "Ziehen, um den Bereich {{name}} zu verschieben, oder klicken für Optionen",
-      "moveTool": "Ziehen, um {{name}} zu verschieben",
-      "hiddenAgents": "Ausgeblendet",
-      "showAgent": "Einblenden"
+      "moveTool": "Ziehen, um {{name}} zu verschieben"
     },
     "inviteHint": "Per E-Mail oder Link",
     "profileHint": "Name, Foto und @",
@@ -2398,11 +2394,6 @@
   },
   "sidebarAgents": {
     "showAll": "Agenten zeigen, die nicht mit mir sprechen",
-    "hide": "Aus der Seitenleiste ausblenden",
-    "hiddenToast": "{{name}} ist aus der Seitenleiste verschwunden. Zurück unter Anpassen.",
-    "collapseAll": "Alle einklappen",
-    "expandAll": "Alle ausklappen",
-    "organize": "Abteilungen im Team ordnen",
     "more_one": "1 weiterer Agent in Team",
     "more_other": "{{count}} weitere Agenten in Team",
     "newAgent": "Neuer Agent",
@@ -6241,7 +6232,9 @@
           "alsoSwitch": "Auch wechseln",
           "signedOut": "{{account}} ist bei {{brand}} abgemeldet. {{name}} antwortet nicht, bis du dich erneut anmeldest oder ein anderes Konto wählst.",
           "empty": "{{name}} hat noch kein KI-Konto zum Denken."
-        }
+        },
+        "personalMcpTitle": "Meine MCP-Server auf diesem Computer nutzen",
+        "personalMcpHint": "Claude Code lädt auch die MCP-Server und Einstellungen, die du auf diesem Computer eingerichtet hast (Premiere, Figma Desktop, lokale Tools). Einschalten kannst das nur du, weil du ihn verbunden hast."
       },
       "computer": {
         "title": "Wo arbeitet {{name}}?",
@@ -14295,6 +14288,10 @@
         "1": "Profil und Videos ansehen",
         "2": "Videos in deine Entwürfe senden, fertig in TikTok",
         "ask": "Jeder Upload fragt immer nach deiner Freigabe"
+      },
+      "visantlabs": {
+        "1": "Markenrichtlinien und frühere Arbeiten lesen",
+        "2": "Mockups und Bilder erzeugen (verbraucht Credits)"
       }
     },
     "connected": "Verbunden",
@@ -14456,7 +14453,8 @@
       "telegram": "Ein eigener Telegram-Bot: seine Chats, Gruppen und Kanäle.",
       "x": "Beiträge auf deinem X-Konto: schreiben, Erwähnungen lesen und suchen.",
       "threads": "Beiträge und Antworten auf deinem Threads-Konto.",
-      "tiktok": "Dein TikTok-Profil und deine Videos, und Videos in deinen Entwürfen."
+      "tiktok": "Dein TikTok-Profil und deine Videos, und Videos in deinen Entwürfen.",
+      "visantlabs": "Markenrichtlinien, Mockups und Bilderzeugung."
     },
     "needsApp": "Dieser Server hat noch keine {{name}}-App: Wer ihn betreibt, registriert eine bei {{name}} und setzt ihre Variablen (docs/social-apps-checklist.md)."
   },
@@ -16610,7 +16608,8 @@
       "brainUnavailable": "Diese KI ist auf {{computer}} noch nicht eingerichtet. Richte sie dort ein oder wähle eine andere.",
       "offline": "{{name}} ist gerade offline. Versuch es noch einmal, sobald er wieder da ist.",
       "paused": "{{name}} ist pausiert: Darauf startet nichts Neues, bis er fortgesetzt wird.",
-      "timeout": "Der Computer hat nicht rechtzeitig geantwortet. Versuch es noch einmal."
+      "timeout": "Der Computer hat nicht rechtzeitig geantwortet. Versuch es noch einmal.",
+      "personalMcpOwnerOnly": "Nur wer diesen Computer verbunden hat, kann seine MCP-Server einem Agenten leihen."
     },
     "github": {
       "repoMissing": "Das Repository {{repo}} ist privat oder existiert nicht auf GitHub.",

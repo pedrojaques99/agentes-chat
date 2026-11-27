@@ -2310,8 +2310,6 @@
     },
     "sidebarSetup": {
       "description": "Scegli cosa resta in vista in cima alla barra laterale. Solo per te, in questo spazio di lavoro.",
-      "usage": "In base all'uso",
-      "usageHint": "Compare se lo usi spesso",
       "always": "Sempre",
       "more": "In Altro",
       "auto": "Quando c'è qualcosa",
@@ -2322,9 +2320,7 @@
       "order": "Ordine delle sezioni",
       "orderHint": "Trascina o usa le frecce. Ad esempio, prima gli agenti.",
       "moveSection": "Trascina per spostare la sezione {{name}} o fai clic per le opzioni",
-      "moveTool": "Trascina per spostare {{name}}",
-      "hiddenAgents": "Nascosti",
-      "showAgent": "Mostra"
+      "moveTool": "Trascina per spostare {{name}}"
     },
     "inviteHint": "Per email o link",
     "profileHint": "Nome, foto e @",
@@ -2482,11 +2478,6 @@
   },
   "sidebarAgents": {
     "showAll": "Mostra gli agenti che non parlano con me",
-    "hide": "Nascondi dalla barra laterale",
-    "hiddenToast": "{{name}} ha lasciato la barra laterale. Torna in Personalizza.",
-    "collapseAll": "Comprimi tutti",
-    "expandAll": "Espandi tutti",
-    "organize": "Organizza i reparti in Team",
     "more_one": "1 altro agente in Team",
     "more_many": "Altri {{count}} agenti in Team",
     "more_other": "Altri {{count}} agenti in Team",
@@ -6480,7 +6471,9 @@
           "alsoSwitch": "Cambia anche loro",
           "signedOut": "{{account}} è uscito da {{brand}}. {{name}} non risponderà finché non accedi di nuovo o scegli un altro account.",
           "empty": "{{name}} non ha ancora un account di IA per pensare."
-        }
+        },
+        "personalMcpTitle": "Usa i miei server MCP di questo computer",
+        "personalMcpHint": "Claude Code carica anche i server MCP e le impostazioni che hai su questo computer (Premiere, Figma desktop, strumenti locali). Solo tu, che l'hai collegato, puoi attivarlo."
       },
       "computer": {
         "title": "Dove lavora {{name}}?",
@@ -14838,6 +14831,10 @@
         "1": "Vedere il profilo e i video",
         "2": "Inviare video alle bozze da completare in TikTok",
         "ask": "Ogni caricamento chiede sempre la tua approvazione"
+      },
+      "visantlabs": {
+        "1": "Leggere le linee guida del brand e i lavori passati",
+        "2": "Generare mockup e immagini (usa crediti)"
       }
     },
     "connected": "Collegato",
@@ -15004,7 +15001,8 @@
       "telegram": "Un tuo bot di Telegram: le sue chat, i gruppi e i canali.",
       "x": "I post del tuo account X: scrivere, leggere le menzioni e cercare.",
       "threads": "Post e risposte sul tuo account Threads.",
-      "tiktok": "Il tuo profilo e i tuoi video TikTok, e video inviati alle bozze."
+      "tiktok": "Il tuo profilo e i tuoi video TikTok, e video inviati alle bozze.",
+      "visantlabs": "Linee guida del brand, mockup e generazione di immagini."
     },
     "needsApp": "Questo server non ha ancora un'app {{name}}: chi lo gestisce ne registra una su {{name}} e imposta le sue variabili (docs/social-apps-checklist.md)."
   },
@@ -17194,7 +17192,8 @@
       "brainUnavailable": "Questa IA non è ancora configurata su {{computer}}. Configurala lì, oppure scegline un'altra.",
       "offline": "{{name}} è offline in questo momento. Riprova quando torna disponibile.",
       "paused": "{{name}} è in pausa: non parte nulla di nuovo finché non riprende.",
-      "timeout": "Il computer non ha risposto in tempo. Riprova."
+      "timeout": "Il computer non ha risposto in tempo. Riprova.",
+      "personalMcpOwnerOnly": "Solo chi ha collegato questo computer può prestare i suoi server MCP a un agente."
     },
     "github": {
       "repoMissing": "Il repository {{repo}} è privato o non esiste su GitHub.",

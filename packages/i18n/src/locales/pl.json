@@ -2386,8 +2386,6 @@
     },
     "sidebarSetup": {
       "description": "Wybierz, co ma być zawsze widoczne na górze paska bocznego. Tylko dla ciebie, w tej przestrzeni roboczej.",
-      "usage": "Według użycia",
-      "usageHint": "Pojawia się, jeśli często go używasz",
       "always": "Zawsze",
       "more": "W menu Więcej",
       "auto": "Gdy coś jest",
@@ -2398,9 +2396,7 @@
       "order": "Kolejność sekcji",
       "orderHint": "Przeciągnij albo użyj strzałek. Na przykład agenci na początku.",
       "moveSection": "Przeciągnij, aby przenieść sekcję {{name}}, lub kliknij, aby zobaczyć opcje",
-      "moveTool": "Przeciągnij, aby przenieść: {{name}}",
-      "hiddenAgents": "Ukryci",
-      "showAgent": "Pokaż"
+      "moveTool": "Przeciągnij, aby przenieść: {{name}}"
     },
     "inviteHint": "Przez e-mail lub link",
     "profileHint": "Imię, zdjęcie i @",
@@ -2565,11 +2561,6 @@
   },
   "sidebarAgents": {
     "showAll": "Pokaż agentów, którzy ze mną nie rozmawiają",
-    "hide": "Ukryj z paska bocznego",
-    "hiddenToast": "{{name}} zniknął z paska bocznego. Wróci w Dostosuj.",
-    "collapseAll": "Zwiń wszystkie",
-    "expandAll": "Rozwiń wszystkie",
-    "organize": "Porządkuj działy w Zespole",
     "more_one": "Jeszcze 1 agent w Zespole",
     "more_few": "Jeszcze {{count}} agenci w Zespole",
     "more_many": "Jeszcze {{count}} agentów w Zespole",
@@ -6715,7 +6706,9 @@
           "alsoSwitch": "Zmień też",
           "signedOut": "Konto {{account}} wylogowało się z {{brand}}. {{name}} nie odpowie, dopóki nie zalogujesz się ponownie albo nie wybierzesz innego konta.",
           "empty": "{{name}} nie ma jeszcze konta AI do myślenia."
-        }
+        },
+        "personalMcpTitle": "Używaj moich serwerów MCP na tym komputerze",
+        "personalMcpHint": "Claude Code wczytuje też serwery MCP i ustawienia, które masz na tym komputerze (Premiere, Figma na komputer, narzędzia lokalne). Włączyć to może tylko osoba, która go podłączyła."
       },
       "computer": {
         "title": "Gdzie pracuje {{name}}?",
@@ -15345,6 +15338,10 @@
         "1": "Przeglądanie profilu i filmów",
         "2": "Wysyłanie filmów do wersji roboczych do dokończenia w TikToku",
         "ask": "Każde przesłanie zawsze prosi o Twoje zatwierdzenie"
+      },
+      "visantlabs": {
+        "1": "Czytanie wytycznych marki i wcześniejszych prac",
+        "2": "Generowanie makiet i obrazów (zużywa kredyty)"
       }
     },
     "connected": "Połączono",
@@ -15516,7 +15513,8 @@
       "telegram": "Twój bot w Telegramie: jego czaty, grupy i kanały.",
       "x": "Posty na Twoim koncie X: pisanie, czytanie wzmianek i wyszukiwanie.",
       "threads": "Posty i odpowiedzi na Twoim koncie Threads.",
-      "tiktok": "Twój profil i filmy w TikToku oraz filmy wysłane do wersji roboczych."
+      "tiktok": "Twój profil i filmy w TikToku oraz filmy wysłane do wersji roboczych.",
+      "visantlabs": "Wytyczne marki, makiety i generowanie obrazów."
     },
     "needsApp": "Ten serwer nie ma jeszcze aplikacji {{name}}: osoba, która nim zarządza, rejestruje ją w {{name}} i ustawia zmienne (docs/social-apps-checklist.md)."
   },
@@ -17746,7 +17744,8 @@
       "brainUnavailable": "Ta AI nie jest jeszcze skonfigurowana na {{computer}}. Skonfiguruj ją tam albo wybierz inną.",
       "offline": "{{name}} jest teraz offline. Spróbuj ponownie, gdy wróci.",
       "paused": "{{name}} jest wstrzymany: nic nowego na nim nie ruszy, dopóki nie zostanie wznowiony.",
-      "timeout": "Komputer nie odpowiedział na czas. Spróbuj ponownie."
+      "timeout": "Komputer nie odpowiedział na czas. Spróbuj ponownie.",
+      "personalMcpOwnerOnly": "Tylko osoba, która podłączyła ten komputer, może użyczyć jego serwerów MCP agentowi."
     },
     "github": {
       "repoMissing": "Repozytorium {{repo}} jest prywatne albo nie istnieje na GitHub.",

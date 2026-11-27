@@ -2233,8 +2233,6 @@
     },
     "sidebarSetup": {
       "description": "Kies wat bovenaan je zijbalk in beeld blijft. Alleen voor jou, in deze werkruimte.",
-      "usage": "Op gebruik",
-      "usageHint": "Verschijnt als je het veel gebruikt",
       "always": "Altijd",
       "more": "Onder Meer",
       "auto": "Als er iets is",
@@ -2245,9 +2243,7 @@
       "order": "Volgorde van de onderdelen",
       "orderHint": "Sleep of gebruik de pijlen. Bijvoorbeeld agents eerst.",
       "moveSection": "Sleep om de sectie {{name}} te verplaatsen of klik voor opties",
-      "moveTool": "Sleep om {{name}} te verplaatsen",
-      "hiddenAgents": "Verborgen",
-      "showAgent": "Tonen"
+      "moveTool": "Sleep om {{name}} te verplaatsen"
     },
     "inviteHint": "Via e-mail of link",
     "profileHint": "Naam, foto en @",
@@ -2398,11 +2394,6 @@
   },
   "sidebarAgents": {
     "showAll": "Agents tonen die niet met mij praten",
-    "hide": "Verberg uit de zijbalk",
-    "hiddenToast": "{{name}} staat niet meer in de zijbalk. Terug via Aanpassen.",
-    "collapseAll": "Alles inklappen",
-    "expandAll": "Alles uitklappen",
-    "organize": "Afdelingen ordenen in Team",
     "more_one": "Nog 1 agent in Team",
     "more_other": "Nog {{count}} agents in Team",
     "newAgent": "Nieuwe agent",
@@ -6262,7 +6253,9 @@
           "alsoSwitch": "Ook wisselen",
           "signedOut": "{{account}} is uitgelogd bij {{brand}}. {{name}} antwoordt niet tot je opnieuw inlogt of een ander account kiest.",
           "empty": "{{name}} heeft nog geen AI-account om mee te denken."
-        }
+        },
+        "personalMcpTitle": "Mijn MCP-servers op deze computer gebruiken",
+        "personalMcpHint": "Claude Code laadt ook de MCP-servers en instellingen die je op deze computer hebt (Premiere, Figma desktop, lokale tools). Alleen jij, die hem verbond, kunt dit aanzetten."
       },
       "computer": {
         "title": "Waar werkt {{name}}?",
@@ -14362,6 +14355,10 @@
         "1": "Profiel en video's bekijken",
         "2": "Video's naar je concepten sturen om in TikTok af te maken",
         "ask": "Elke upload vraagt altijd om je goedkeuring"
+      },
+      "visantlabs": {
+        "1": "Merkrichtlijnen en eerder werk lezen",
+        "2": "Mockups en afbeeldingen maken (kost credits)"
       }
     },
     "connected": "Gekoppeld",
@@ -14523,7 +14520,8 @@
       "telegram": "Een eigen Telegram-bot: zijn chats, groepen en kanalen.",
       "x": "Posts op je X-account: schrijven, vermeldingen lezen en zoeken.",
       "threads": "Posts en reacties op je Threads-account.",
-      "tiktok": "Je TikTok-profiel en video's, en video's naar je concepten."
+      "tiktok": "Je TikTok-profiel en video's, en video's naar je concepten.",
+      "visantlabs": "Merkrichtlijnen, mockups en het maken van afbeeldingen."
     },
     "needsApp": "Deze server heeft nog geen {{name}}-app: wie hem beheert registreert er een bij {{name}} en zet de variabelen (docs/social-apps-checklist.md)."
   },
@@ -16677,7 +16675,8 @@
       "brainUnavailable": "Deze AI is nog niet ingesteld op {{computer}}. Stel hem daar in, of kies een andere.",
       "offline": "{{name}} is nu offline. Probeer het opnieuw zodra hij terug is.",
       "paused": "{{name}} is gepauzeerd: er start niets nieuws op tot hij wordt hervat.",
-      "timeout": "De computer antwoordde niet op tijd. Probeer het opnieuw."
+      "timeout": "De computer antwoordde niet op tijd. Probeer het opnieuw.",
+      "personalMcpOwnerOnly": "Alleen wie deze computer verbond, kan zijn MCP-servers aan een agent uitlenen."
     },
     "github": {
       "repoMissing": "De repository {{repo}} is privé of bestaat niet op GitHub.",

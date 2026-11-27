@@ -2310,8 +2310,6 @@
     },
     "sidebarSetup": {
       "description": "Choisissez ce qui reste visible en haut de votre barre latérale. Juste pour vous, dans cet espace de travail.",
-      "usage": "Selon l'usage",
-      "usageHint": "Apparaît si vous l'utilisez beaucoup",
       "always": "Toujours",
       "more": "Dans Plus",
       "auto": "Quand il y a quelque chose",
@@ -2322,9 +2320,7 @@
       "order": "Ordre des sections",
       "orderHint": "Faites glisser ou utilisez les flèches. Les agents d'abord, par exemple.",
       "moveSection": "Faites glisser pour déplacer la section {{name}} ou cliquez pour voir les options",
-      "moveTool": "Faites glisser pour déplacer {{name}}",
-      "hiddenAgents": "Masqués",
-      "showAgent": "Afficher"
+      "moveTool": "Faites glisser pour déplacer {{name}}"
     },
     "inviteHint": "Par e-mail ou lien",
     "profileHint": "Nom, photo et @",
@@ -2482,11 +2478,6 @@
   },
   "sidebarAgents": {
     "showAll": "Afficher les agents qui ne me parlent pas",
-    "hide": "Masquer de la barre latérale",
-    "hiddenToast": "{{name}} a quitté la barre latérale. Il revient dans Personnaliser.",
-    "collapseAll": "Tout replier",
-    "expandAll": "Tout déplier",
-    "organize": "Organiser les services dans Équipe",
     "more_one": "1 agent de plus dans Équipe",
     "more_many": "{{count}} agents de plus dans Équipe",
     "more_other": "{{count}} agents de plus dans Équipe",
@@ -6470,7 +6461,9 @@
           "alsoSwitch": "Changer aussi",
           "signedOut": "{{account}} s'est déconnecté de {{brand}}. {{name}} ne répondra pas tant que vous ne vous serez pas reconnecté ou n'aurez pas choisi un autre compte.",
           "empty": "{{name}} n'a pas encore de compte d'IA pour réfléchir."
-        }
+        },
+        "personalMcpTitle": "Utiliser mes serveurs MCP de cet ordinateur",
+        "personalMcpHint": "Claude Code charge aussi les serveurs MCP et les réglages que vous avez sur cet ordinateur (Premiere, Figma bureau, outils locaux). Seule la personne qui l'a connecté peut l'activer."
       },
       "computer": {
         "title": "Où {{name}} travaille-t-il ?",
@@ -14813,6 +14806,10 @@
         "1": "Voir le profil et les vidéos",
         "2": "Envoyer des vidéos à vos brouillons, à finir dans TikTok",
         "ask": "Chaque envoi demande toujours votre approbation"
+      },
+      "visantlabs": {
+        "1": "Lire les chartes de marque et les travaux passés",
+        "2": "Générer des maquettes et des images (utilise des crédits)"
       }
     },
     "connected": "Connecté",
@@ -14979,7 +14976,8 @@
       "telegram": "Un bot Telegram à vous : ses discussions, groupes et canaux.",
       "x": "Les posts de votre compte X : écrire, lire les mentions et chercher.",
       "threads": "Les posts et réponses de votre compte Threads.",
-      "tiktok": "Votre profil et vos vidéos TikTok, et des vidéos envoyées à vos brouillons."
+      "tiktok": "Votre profil et vos vidéos TikTok, et des vidéos envoyées à vos brouillons.",
+      "visantlabs": "Chartes de marque, maquettes et génération d'images."
     },
     "needsApp": "Ce serveur n'a pas encore d'app {{name}} : la personne qui l'administre en enregistre une chez {{name}} et définit ses variables (docs/social-apps-checklist.md)."
   },
@@ -17169,7 +17167,8 @@
       "brainUnavailable": "Cette IA n'est pas encore configurée sur {{computer}}. Configurez-la là-bas, ou choisissez-en une autre.",
       "offline": "{{name}} est hors ligne pour le moment. Réessayez quand il sera de retour.",
       "paused": "{{name}} est en pause : rien de nouveau n'y démarre tant qu'il n'a pas repris.",
-      "timeout": "L'ordinateur n'a pas répondu à temps. Réessayez."
+      "timeout": "L'ordinateur n'a pas répondu à temps. Réessayez.",
+      "personalMcpOwnerOnly": "Seule la personne qui a connecté cet ordinateur peut prêter ses serveurs MCP à un agent."
     },
     "github": {
       "repoMissing": "Le dépôt {{repo}} est privé ou n'existe pas sur GitHub.",

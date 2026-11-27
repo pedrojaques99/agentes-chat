@@ -2158,8 +2158,6 @@
     },
     "sidebarSetup": {
       "description": "Pilih apa yang selalu terlihat di bagian atas sidebar-mu. Hanya untukmu, di ruang kerja ini.",
-      "usage": "Sesuai pemakaian",
-      "usageHint": "Muncul jika sering kamu pakai",
       "always": "Selalu",
       "more": "Di Lainnya",
       "auto": "Saat ada sesuatu",
@@ -2170,9 +2168,7 @@
       "order": "Urutan bagian",
       "orderHint": "Seret atau pakai tanda panah. Misalnya, Agen di urutan pertama.",
       "moveSection": "Seret untuk memindahkan bagian {{name}}, atau klik untuk melihat opsi",
-      "moveTool": "Seret untuk memindahkan {{name}}",
-      "hiddenAgents": "Disembunyikan",
-      "showAgent": "Tampilkan"
+      "moveTool": "Seret untuk memindahkan {{name}}"
     },
     "inviteHint": "Lewat email atau tautan",
     "profileHint": "Nama, foto, dan @",
@@ -2316,11 +2312,6 @@
   },
   "sidebarAgents": {
     "showAll": "Tampilkan agen yang tidak berbicara dengan saya",
-    "hide": "Sembunyikan dari bilah samping",
-    "hiddenToast": "{{name}} keluar dari bilah samping. Kembali lewat Sesuaikan.",
-    "collapseAll": "Ciutkan semua",
-    "expandAll": "Bentangkan semua",
-    "organize": "Tata departemen di Tim",
     "more_other": "{{count}} agen lagi di Tim",
     "newAgent": "Agen baru",
     "count_other": "{{count}} agen",
@@ -6009,7 +6000,9 @@
           "alsoSwitch": "Ganti juga",
           "signedOut": "{{account}} keluar dari {{brand}}. {{name}} tidak akan menjawab sampai kamu masuk lagi atau memilih akun lain.",
           "empty": "{{name}} belum punya akun AI untuk berpikir."
-        }
+        },
+        "personalMcpTitle": "Gunakan server MCP saya di komputer ini",
+        "personalMcpHint": "Claude Code juga memuat server MCP dan pengaturan yang kamu siapkan di komputer ini (Premiere, Figma desktop, alat lokal). Hanya kamu, yang menghubungkannya, yang bisa menyalakan ini."
       },
       "computer": {
         "title": "Di mana {{name}} bekerja?",
@@ -13789,6 +13782,10 @@
         "1": "Lihat profil dan video",
         "2": "Kirim video ke draf untuk diselesaikan di TikTok",
         "ask": "Setiap unggahan selalu meminta persetujuan Anda"
+      },
+      "visantlabs": {
+        "1": "Membaca pedoman merek dan karya sebelumnya",
+        "2": "Membuat mockup dan gambar (memakai kredit)"
       }
     },
     "connected": "Terhubung",
@@ -13945,7 +13942,8 @@
       "telegram": "Bot Telegram milik Anda: obrolan, grup, dan kanalnya.",
       "x": "Postingan di akun X Anda: menulis, membaca sebutan, dan mencari.",
       "threads": "Postingan dan balasan di akun Threads Anda.",
-      "tiktok": "Profil dan video TikTok Anda, serta video yang dikirim ke draf Anda."
+      "tiktok": "Profil dan video TikTok Anda, serta video yang dikirim ke draf Anda.",
+      "visantlabs": "Pedoman merek, mockup, dan pembuatan gambar."
     },
     "needsApp": "Server ini belum punya aplikasi {{name}}: pengelolanya mendaftarkan satu di {{name}} dan mengatur variabelnya (docs/social-apps-checklist.md)."
   },
@@ -16061,7 +16059,8 @@
       "brainUnavailable": "AI ini belum disiapkan di {{computer}}. Siapkan di sana, atau pilih yang lain.",
       "offline": "{{name}} sedang offline. Coba lagi setelah ia kembali.",
       "paused": "{{name}} dijeda: tidak ada yang baru dimulai di sana sampai dilanjutkan.",
-      "timeout": "Komputer tidak menjawab tepat waktu. Coba lagi."
+      "timeout": "Komputer tidak menjawab tepat waktu. Coba lagi.",
+      "personalMcpOwnerOnly": "Hanya yang menghubungkan komputer ini yang bisa meminjamkan server MCP-nya ke agen."
     },
     "github": {
       "repoMissing": "Repositori {{repo}} privat atau tidak ada di GitHub.",

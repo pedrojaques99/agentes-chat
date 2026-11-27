@@ -2284,8 +2284,6 @@ export const ptBR = {
     },
     sidebarSetup: {
       description: "Escolha o que fica à vista no topo da sua barra lateral. Vale só para você, neste workspace.",
-      usage: "Pelo uso",
-      usageHint: "Aparece se você usa bastante",
       always: "Sempre",
       more: "Em Mais",
       auto: "Quando tiver algo",
@@ -2297,8 +2295,6 @@ export const ptBR = {
       orderHint: "Arraste ou use as setas. Agentes primeiro, por exemplo.",
       moveSection: "Arraste para mover a seção {{name}} ou clique para ver as opções",
       moveTool: "Arraste para mover {{name}}",
-      hiddenAgents: "Escondidos",
-      showAgent: "Mostrar",
     },
     inviteHint: "Por email ou link",
     profileHint: "Nome, foto e @",
@@ -2460,11 +2456,6 @@ export const ptBR = {
   },
   sidebarAgents: {
     showAll: "Mostrar agentes que não falam comigo",
-    hide: "Esconder da sidebar",
-    hiddenToast: "{{name}} saiu da sidebar. Volta em Personalizar.",
-    collapseAll: "Recolher todos",
-    expandAll: "Expandir todos",
-    organize: "Organizar setores na Equipe",
     /** Under the agents, only when some aren't listed (they don't talk to me): it opens Equipe, where all are. */
     more_one: "Mais 1 agente na Equipe",
     more_other: "Mais {{count}} agentes na Equipe",
@@ -17067,6 +17058,7 @@ export const ptBR = {
       windowsOneGemini:
         "No Windows, um computador usa uma conta do Gemini por vez. Remova a outra conta do Gemini deste computador para entrar com esta.",
       brainUnavailable: "Essa IA ainda não está configurada em {{computer}}. Configure lá, ou escolha outra.",
+      personalMcpOwnerOnly: "Só quem conectou este computador pode emprestar os servidores MCP dele a um agente.",
       offline: "{{name}} está fora do ar agora. Tente de novo quando ele voltar.",
       paused: "{{name}} está pausado: nada novo começa nele até ele ser retomado.",
       timeout: "O computador não respondeu a tempo. Tente de novo.",
@@ -19016,7 +19008,6 @@ export const ptBR = {
     title: "Configurações",
     account: {
       plans: "Limites dos seus planos",
-      access: "Acesso",
       device: "Neste aparelho",
       /** Yours in this workspace, on every device: the tool summary under each agent reply, off by default. */
       activity: "Mostrar o que os agentes fizeram em cada resposta",
@@ -19427,6 +19418,7 @@ export const ptBR = {
       hidden: "Num canal privado com {{agent}}",
       routine: "Rotina {{name}}",
       created: "Agentes que criou",
+      createdAt: "criado em {{date}}",
       audit: "Ver ações dos agentes em Auditoria",
       noUse: "Nenhum uso neste período.",
     },
@@ -20247,7 +20239,6 @@ export const ptBR = {
       settingChannelLead: "escolhendo o agente responsável por um canal",
       readingConversation: "lendo a conversa",
       usingTool: "usando uma ferramenta",
-      usingNamedTool: "usando {{tool}}",
     },
     tokens: "{{value}} tokens",
     sayHiAgent: "Diga oi para o {{name}}",

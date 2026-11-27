@@ -151,6 +151,7 @@ const KNOWN = {
   "account.method_unsupported": "errors.machine.accountMethodUnsupported",
   "account.windows_one_gemini": "errors.machine.windowsOneGemini",
   "brain.unavailable": "errors.machine.brainUnavailable",
+  "brain.personal_mcp_owner_only": "errors.machine.personalMcpOwnerOnly",
   "machine.pairing_invalid": "errors.machine.pairingInvalid",
   "machine.pairing_off": "errors.machine.pairingOff",
   "machine.target_offline": "errors.machine.targetOffline",
