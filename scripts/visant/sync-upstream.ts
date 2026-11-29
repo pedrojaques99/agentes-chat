@@ -4,6 +4,8 @@
  *
  *   bun scripts/visant/sync-upstream.ts            merge, check, leave the result committed locally
  *   bun scripts/visant/sync-upstream.ts --check    only say what a merge would bring and whether it would collide
+ *   bun scripts/visant/sync-upstream.ts --continue after a stop on conflicts: `git merge upstream/main`, resolve, then
+ *                                                  this commits the merge and goes on from the migration (2b)
  *
  * The checks, in order:
  *   1. Migrations: the server compares the database's migrations with the build's BY POSITION
@@ -23,6 +25,7 @@ const UPSTREAM = "upstream";
 const BRANCH = "main";
 const JOURNAL = "packages/db/migrations/meta/_journal.json";
 const checkOnly = process.argv.includes("--check");
+const resume = process.argv.includes("--continue");
 
 type Entry = { idx: number; tag: string; when: number };
 
@@ -41,10 +44,23 @@ if (!remotes.includes(UPSTREAM)) await $`git remote add ${UPSTREAM} https://gith
 await $`git fetch --quiet ${UPSTREAM} ${BRANCH}`;
 const theirs = `${UPSTREAM}/${BRANCH}`;
 
-const behind = Number((await $`git rev-list --count HEAD..${theirs}`.quiet().text()).trim());
+// --continue: the merge was finished by hand. Commit it if it is still open, then regenerate the fork migration
+// if the journal lost it (step 1 dropped it before the merge that stopped).
+let resumed = false;
+if (resume) {
+  if ((await $`git rev-parse -q --verify MERGE_HEAD`.nothrow().quiet()).exitCode === 0) {
+    if ((await $`git diff --name-only --diff-filter=U`.quiet().text()).trim()) fail("conflicts are still unresolved.");
+    await $`git commit --no-edit`.quiet();
+  }
+  if ((await $`git merge-base --is-ancestor ${theirs} HEAD`.nothrow().quiet()).exitCode !== 0)
+    fail("upstream is not merged yet: run `git merge upstream/main` and resolve it first.");
+  resumed = true;
+}
+
+const behind = resume ? 0 : Number((await $`git rev-list --count HEAD..${theirs}`.quiet().text()).trim());
 const ahead = Number((await $`git rev-list --count ${theirs}..HEAD`.quiet().text()).trim());
 console.log(`visant/build: ${behind} behind upstream, ${ahead} of our own.`);
-if (behind === 0) {
+if (behind === 0 && !resumed) {
   console.log("Already up to date.");
   process.exit(0);
 }
@@ -53,10 +69,14 @@ if (behind === 0) {
 const [ours, up] = await Promise.all([journalAt("HEAD"), journalAt(theirs)]);
 const upTags = new Set(up.map((e) => e.tag));
 const lastUp = up.at(-1)?.idx ?? -1;
-const collisions = ours.filter((e) => !upTags.has(e.tag) && e.idx <= lastUp);
+const collisions = resumed
+  ? ours.some((e) => e.tag.endsWith("_agent_personal_mcp"))
+    ? []
+    : [{ idx: -1, tag: "dropped_agent_personal_mcp", when: 0 }]
+  : ours.filter((e) => !upTags.has(e.tag) && e.idx <= lastUp);
 const newUp = up.filter((e) => !ours.some((o) => o.tag === e.tag));
 if (newUp.length) console.log(`Upstream migrations coming: ${newUp.map((e) => e.tag).join(", ")}`);
-if (collisions.length) {
+if (collisions.length && !resumed) {
   const onlyPersonalMcp = collisions.every((e) => e.tag.endsWith("_agent_personal_mcp"));
   if (checkOnly || !onlyPersonalMcp) {
     fail(
@@ -85,7 +105,7 @@ console.log(
 if (checkOnly) process.exit(0);
 
 // 2. The merge.
-const merged = await $`git merge --no-edit ${theirs}`.nothrow().quiet();
+const merged = resumed ? { exitCode: 0 } : await $`git merge --no-edit ${theirs}`.nothrow().quiet();
 if (merged.exitCode !== 0) {
   const files = (await $`git diff --name-only --diff-filter=U`.quiet().text()).trim();
   await $`git merge --abort`.nothrow().quiet();

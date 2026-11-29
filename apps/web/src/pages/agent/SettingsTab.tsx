@@ -310,7 +310,7 @@ export function SettingsTab({
                     </span>
                   ) : (
                     <Button size="sm" icon="edit" onClick={() => setEditingLook(true)}>
-                      {t("onboarding.flow.you.edit")}
+                      {t("agent.edit")}
                     </Button>
                   )
                 ) : undefined
