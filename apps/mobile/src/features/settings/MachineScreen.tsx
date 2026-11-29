@@ -47,6 +47,7 @@ import {
   commandInReason,
   computerKind,
   computerState,
+  egressOfflineText,
   egressViaText,
   folderName,
   hostDescKey,
@@ -98,6 +99,7 @@ import { openPage } from "../ai/parts";
 import { openComputer } from "../computer/AgentComputerRow";
 import { ComputerSection } from "../devices/ComputerSection";
 import { findDevice } from "../devices/logic";
+import { ProxySection } from "../devices/ProxySection";
 import { PermissionWaits, StatusLine } from "../devices/parts";
 import { useDevices } from "../devices/queries";
 import { MachineToolButton } from "../devices/ToolOneClick";
@@ -281,6 +283,7 @@ function MachinePage({ machineId }: { machineId: string }) {
     // System mode: each agent works in its own home, never in the folder the computer was connected from.
     m.mode === "system" && !managed && m.kind !== "host" ? t("machines.agentUsers") : null,
     managed && m.online && m.egressWaiting ? t("machines.egress.waiting") : null,
+    egressOfflineText(t, m),
     egressViaText(t, m),
     managed && m.networkTransition
       ? t(m.networkTransition.state === "draining" ? "machines.egress.draining" : "machines.egress.restart", {
@@ -403,6 +406,7 @@ function MachinePage({ machineId }: { machineId: string }) {
       ) : null}
 
       {device ? <ComputerSection device={device} name={title} /> : null}
+      <ProxySection machineId={m.id} canChange={m.canManage} />
 
       {m.agents.length > 0 ? (
         <>

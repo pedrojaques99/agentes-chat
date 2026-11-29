@@ -7,6 +7,8 @@ import {
   CLAUDE_SHARED_PROTOCOL,
   CLI_COPIES_PROTOCOL,
   CO_AUTHOR_CASE_PROTOCOL,
+  CUSTOM_PROXY_PROTOCOL,
+  EGRESS_ONLY_PROTOCOL,
   EGRESS_PROXY_PROTOCOL,
   EGRESS_SHARE_PROTOCOL,
   type ErrorReporter,
@@ -15,6 +17,7 @@ import {
   HELLO_TIMEOUT_MS,
   IPHONE_WIFI_PROTOCOL,
   KEEP_RUNNING_PROTOCOL,
+  type KeyWrapper,
   listenResumedTopic,
   MACHINE_CLOSE,
   MAX_FRAME_BYTES,
@@ -43,6 +46,7 @@ import {
 import { and, type Database, eq, inArray, lt, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import { CLI_PINS } from "@agenteschat/providers/cli-pins";
+import { proxyForMachine } from "./agent-proxies";
 import { getAgentCached } from "./agents";
 import { UUID } from "./authority";
 import { TtlCache } from "./cache";
@@ -106,6 +110,7 @@ import {
   type ShownMaintenance,
   shownMaintenance,
   shownStandby,
+  usesOnlyLent,
   withTaskLimit,
 } from "./machines";
 import {
@@ -385,6 +390,8 @@ export interface MachineHubDeps {
   readyEmail?: Omit<ReadyEmailDeps, "machines"> | null;
   /** Error reports (ADR 0104): a Cloud computer without Google Chrome goes there. */
   errors?: ErrorReporter;
+  /** Opens the proxy a workspace chose for its agents (ADR 0262), sent in `welcome`; none: no proxy is sent. */
+  keyWrappers?: KeyWrapper[];
   log?: { warn(message: string, data?: Record<string, unknown>): void };
 }
 
@@ -943,6 +950,16 @@ export function createMachineHub(deps: MachineHubDeps) {
         connectionId: conn.connectionId,
       })
       .catch(() => undefined);
+    // ADR 0237 amendment 2026-11-27 c: a borrowing computer hears whether its workspace uses only lent internet.
+    const relays = machine.kind === "managed" && frame.protocol >= EGRESS_SHARE_PROTOCOL;
+    const proxies =
+      machine.kind !== "managed" &&
+      frame.protocol >= EGRESS_PROXY_PROTOCOL &&
+      borrowsInternet({ ...said, egressShare: machine.egressShare && !lendOff });
+    const egressOnly =
+      (relays || proxies) && frame.protocol >= EGRESS_ONLY_PROTOCOL
+        ? usesOnlyLent(db, machine.orgId).catch(() => false)
+        : false;
     // Protocol 13 (ADR 0041): the accounts of the computer brains on it (an older runner says nothing: kept).
     // Stored before `welcome`: what the runner found since `hello` comes once it is welcomed (`accounts.changed`)
     // and must land after this older list, never under it.
@@ -955,6 +972,11 @@ export function createMachineHub(deps: MachineHubDeps) {
         : [];
     conn.lastSeenWrite = Date.now();
     conn.lastPong = Date.now();
+    // The workspace's (or this computer's own) proxy for its agents (ADR 0262): before a lent internet.
+    const proxy =
+      frame.protocol >= CUSTOM_PROXY_PROTOCOL && deps.keyWrappers
+        ? await proxyForMachine({ db, keyWrappers: deps.keyWrappers }, machine).catch(() => null)
+        : null;
     send(conn, {
       type: "welcome",
       machineId: machine.id,
@@ -962,13 +984,11 @@ export function createMachineHub(deps: MachineHubDeps) {
       heartbeatMs,
       mcpOnce: true,
       observeEgress: machine.kind === "managed",
-      ...(machine.kind === "managed" && frame.protocol >= EGRESS_SHARE_PROTOCOL ? { egressRelay: true } : {}),
+      ...(relays ? { egressRelay: true } : {}),
       // Without the Cloud's guard (ADR 0237, self-hosted servers): its agents' programs use its loopback proxy.
-      ...(machine.kind !== "managed" &&
-      frame.protocol >= EGRESS_PROXY_PROTOCOL &&
-      borrowsInternet({ ...said, egressShare: machine.egressShare && !lendOff })
-        ? { egressProxy: true }
-        : {}),
+      ...(proxies ? { egressProxy: true } : {}),
+      ...((await egressOnly) ? { egressOnly: true } : {}),
+      ...(proxy ? { proxy } : {}),
     });
     if (lendOff) {
       await resolveNotifications({ db, pubsub }, machine.orgId, { groupKey: internetSharedGroup(machine.id) }).catch(
@@ -1828,7 +1848,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           deps.log?.warn("toolchains.changed failed", { machineId: conn.machineId, error: String(error) }),
         );
       } else if (frame.type === "permissions.changed") {
-        await storeMachinePermissions({ db, pubsub }, conn.machineId, frame.permissions).catch((error) =>
+        await storeMachinePermissions({ db, pubsub }, conn.machineId, frame.permissions, frame.allowed).catch((error) =>
           deps.log?.warn("permissions.changed failed", { machineId: conn.machineId, error: String(error) }),
         );
       } else if (frame.type === "phones.changed") {

@@ -64,6 +64,7 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentProxyCard } from "@/components/computer/AgentProxy";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { MachineAccessCards, MachineAgents, MachineFactsExtra, MachinePage } from "@/components/Machines";
 import { CommandBlock, MaintenanceHint } from "@/components/machine-bits";
@@ -641,6 +642,24 @@ function ComputerPage({ machineId }: { machineId: string }) {
                   })}
             />
           )}
+          {/* Under the switch while it lends: nothing of the agents' goes their usual way, AI calls included. Its
+              owner's to turn on, as the switch is; an admin may only turn it off. */}
+          {internet?.on && internet.only !== undefined && (d.mayManage || internet.only) && (
+            <PrefRow
+              id="dv-pc-internet-only"
+              nested
+              label={t("devices.shareInternetOnly")}
+              hint={t("devices.shareInternetOnlyHint")}
+              control={
+                <Switch
+                  id="dv-pc-internet-only-switch"
+                  checked={internet.only}
+                  disabled={!d.mayManage || (!owner && !internet.only)}
+                  onCheckedChange={(on) => save({ id: d.id, internetOnly: on })}
+                />
+              }
+            />
+          )}
           {admin && d.machineKind === "connected" && (
             <PrefRow
               id="dv-pc-belongs"
@@ -680,6 +699,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
         <WifiIphoneOffer host={d} card />
       )}
       {machine && <MachineAccessCards machine={machine} />}
+      {machine && <AgentProxyCard machineId={machine.id} canChange={d.mayManage} />}
       {d.mayManage && (
         <div>
           <Button size="sm" variant="danger" icon={host ? "block" : "trash"} onClick={() => setRemoving(target)}>

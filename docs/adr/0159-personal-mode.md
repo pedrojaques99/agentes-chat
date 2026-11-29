@@ -138,14 +138,15 @@ business step: its agents (bringing them from another app, or "Seguir sem agente
 for its first one, and connecting an AI, then the right hand's DM. On a billing hold the card's first row is "Ligue os
 seus agentes.", before the four rows above.
 
-## Addendum (2026-11-18): the tools in sight learn what the person opens
+## Amendment (2026-11-26): the personal onboarding asks its AI (§2)
 
-For a tool the person never placed, the sidebar list is lean: the counted tools that have something now, plus the three
-the person opens most in this browser (a score per workspace that halves every 7 days, kept on the device only). With
-nothing learned yet the defaults above apply. A place the person chose always wins, and what is learned decides only
-which tools are in sight, never their order. Because a menu that moves hurts spatial memory, the set is worked out once
-when the workspace loads, and a newcomer replaces a shown tool only with 1.5 times its score. Proposals, a tab of
-Approvals, never get a row from use alone.
+ADR 0162 (amended 2026-11-26), ADR 0264: after "For me", the personal onboarding no longer asks about the person or
+brings agents first. It asks how to start, in the person's own words: their AI (Claude, ChatGPT, Gemini or another)
+finds the tasks that take most of their time, at work or outside it, and proposes an agent for each, or they start
+from scratch with the right hand. A picked agent's first week follows, then the plan ("Hire <name>"), the team's photo
+once paid ("Welcome to your team"), and connecting an AI; there is still no name and no people step. Its count is four
+steps (how to start, asking its AI with the pick, the week, the plan), two from scratch. What the AI said about the
+person becomes the workspace's context when it has none, what the person wants help with (ADR 0264).
 
 ## Amendment (2026-11-26): group conversations by their names and their agents
 

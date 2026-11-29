@@ -17,6 +17,7 @@ const USAGE_NOTES = new Set([
   "plan_limit_cut_unknown",
   "plan_limit_wait",
   "plan_limit_wait_unknown",
+  "plan_limit_wait_reset",
   "plan_limit_all_wait",
   "plan_limit_all_wait_unknown",
   "plan_model_limit_wait",
@@ -46,6 +47,8 @@ const WAIT_CAUSES: Record<string, string> = {
   cli_outdated: "outdated",
   plan_not_owner: "plan_owner",
   shared_login_off: "shared_login",
+  // ADR 0237: its agents use only a person's computer's internet, offline now.
+  lent_offline: "lent_offline",
 };
 const waitCauseOf = (code: unknown) =>
   typeof code === "string" && Object.hasOwn(WAIT_CAUSES, code) ? WAIT_CAUSES[code] : null;

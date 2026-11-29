@@ -268,6 +268,12 @@ minute before asking again). A runner that runs with a proxy of its own (`HTTPS_
 whose agents run in a network of their own (a `networkLauncher` or `networkMark`), keeps it, and its agents get
 nothing from this.
 
+**Use only this computer's internet.** Under the switch, while it lends, its owner may turn this on (an admin may turn
+it off). Then only that computer carries the workspace's agents' connections, the AI CLIs' services included, and
+nothing goes the usual way: while it is offline the proxy fails every connection, the agents have no internet, their
+coding CLIs can't reach their AI (the run waits for that computer and says why), and `web_fetch` says so. Programs
+that ignore proxy settings still go out their own way: on a self-hosted server it is a preference, not a fence.
+
 **Good to know.**
 
 - The lent bytes pass through your server, between the two computers' connections to it; nothing goes to
@@ -279,6 +285,22 @@ nothing from this.
 - A computer needs an app new enough: a lending one the agentes.chat desktop app or runner from the version that
   lends, a borrowing one from the version that borrows; older ones keep their usual way.
 - To stop it, turn the switch off on every computer that lends.
+
+</details>
+
+<details>
+<summary><b>A proxy of your own for agents</b></summary>
+
+Settings › Devices has **Proxy for agents**: an HTTP, HTTPS or SOCKS5 address (`socks5://user:password@host:1080`)
+that every computer's agents use, and each computer's page can set its own, which wins there. It comes first: a
+computer's proxy, else the workspace's, then a person's lent internet, then the usual way. While one is set, agents'
+browsers and programs go through it alone, so a proxy that is down makes their websites fail until it is back or
+removed; nothing falls back to your server's address. **Test** makes one request through it from your server and
+shows the address and country agents come out at. The address is stored encrypted and never shown again (only its
+host and port); the runner keeps it in memory and tells agents' programs only its own `127.0.0.1` proxy, as above,
+with the same `NO_PROXY` list. Agents can also save one from the chat ("use the proxy socks5://… for the browser"):
+their card saves it with one click, and the password is then hidden in that message. The proxy's host must be a
+public address, unless you allowed its range for outbound connections.
 
 </details>
 

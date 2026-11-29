@@ -112,17 +112,31 @@ describe("the parts' headers", () => {
     const dms = head("Mensagens diretas").closest(".sidebar__section") as HTMLElement;
     const names = [...dms.querySelectorAll("a.sidebar__item .sidebar__item-label")].map((l) => l.textContent);
     expect(names).toEqual(["João", "Ada", "Atlas"]);
-    // Agents say so with a quiet tag after the name, people with none.
+    // Agents say what they do with their role as a tag after the name, people with none.
     const ada = within(dms).getByRole("link", { name: /^Ada/ });
-    expect(ada.querySelector(".sidebar__kind")?.textContent).toBe("IA");
+    expect(ada.querySelector(".sidebar__kind")?.textContent).toBe("Dev");
     expect(within(dms).getByRole("link", { name: /João/ }).querySelector(".sidebar__kind")).toBeNull();
-    // A DM's unread count is the red one.
+    // A DM's unread count is the red one, on the face's corner.
     const joao = within(dms).getByRole("link", { name: /João/ });
     expect(joao.getAttribute("data-unread")).toBe("true");
-    expect(within(joao).getByRole("img", { name: "2 mensagens não lidas" }).textContent).toBe("2");
+    expect(within(joao).getByText("2 mensagens não lidas")).toBeTruthy();
+    expect(joao.querySelector(".ac-avatar .sidebar__face-count.ac-count")?.textContent).toBe("2");
     // Closed, the part keeps its unread total on its header.
     await click(within(nav()).getByRole("button", { name: "Mensagens diretas" }));
     expect(within(head("Mensagens diretas")).getByRole("img", { name: "2 mensagens não lidas" })).toBeTruthy();
+  });
+
+  test("an agent with no role keeps the quiet IA tag", async () => {
+    const state = withDms();
+    const atlas = state.agents.find((a) => a.id === ATLAS_ID);
+    if (atlas) atlas.role = " ";
+    await go(state);
+    const dms = head("Mensagens diretas").closest(".sidebar__section") as HTMLElement;
+    const tag = within(dms)
+      .getByRole("link", { name: /^Atlas/ })
+      .querySelector(".sidebar__kind");
+    expect(tag?.textContent).toBe("IA");
+    expect(tag?.getAttribute("title")).toBe("Agente de IA");
   });
 
   test("a DM opened with a person is listed before any message", async () => {

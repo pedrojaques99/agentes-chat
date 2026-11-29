@@ -3,6 +3,7 @@ import type {
   ApiClient,
   Availability,
   Channel,
+  DirectMessage,
   Member,
   SidebarSection as SectionKey,
   SidebarChannelSection,
@@ -14,6 +15,7 @@ import {
   agentWorkingIn,
   MISSIONS_WAITING_COUNT,
   runningAgents,
+  useAgentGroups,
   useAgentStatuses,
   useAiAccounts,
   useAllInvitations,
@@ -38,18 +40,19 @@ import {
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { WORK_TICK_MS, workLine } from "@agenteschat/client/lib/agent-work";
 import {
-  audienceChip,
-  audienceNames,
-  audienceNotice,
+  agentListTag,
   canTalk,
+  dmHoldsMessages,
   hiddenAgentIds,
   listsAllAgents,
   managesAgent,
   opensDm,
 } from "@agenteschat/client/lib/audience";
+import { agentListOf, type ChatListStyle, listStyleOf } from "@agenteschat/client/lib/chat-look";
 import { workspaceNotes } from "@agenteschat/client/lib/deletion";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
-import { formatTime, upperFirst } from "@agenteschat/client/lib/format";
+import { formatTime, listTime, upperFirst } from "@agenteschat/client/lib/format";
+import { previewBody } from "@agenteschat/client/lib/message-body";
 import { waitingAgents } from "@agenteschat/client/lib/outages";
 import { can, makesAgents, managesChannel } from "@agenteschat/client/lib/permissions";
 import {
@@ -60,7 +63,7 @@ import {
   statusEndNote,
 } from "@agenteschat/client/lib/presence";
 import { type DmListed, dmList } from "@agenteschat/client/lib/recent";
-import { isRightHand, rightHandSeenKey } from "@agenteschat/client/lib/right-hand";
+import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { SERVER_PLACE_ICON } from "@agenteschat/client/lib/server";
 import { inSidebarList, offeredTools, sidebarItemOrder, sidebarPlace } from "@agenteschat/client/lib/sidebar-items";
 import {
@@ -87,7 +90,6 @@ import {
   type IconName,
   Kbd,
   Menu,
-  MenuCheckboxItem,
   MenuFace,
   MenuHeading,
   MenuItem,
@@ -150,7 +152,7 @@ import { useOpenParam } from "@/lib/open-param";
 import { markOpen } from "@/lib/perf";
 import { ownPlanLines, planNearLimit, planWord } from "@/lib/plan-usage";
 import { useScrollEdges } from "@/lib/scroll-edges";
-import { rightHandSeen, STORAGE_KEYS, sessionStore, storage, storedStrings } from "@/lib/storage";
+import { STORAGE_KEYS, sessionStore, storage, storedStrings } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { offersNewWorkspace, type WorkspaceGroup } from "@/lib/workspaces";
 import type { SettingsSection } from "@/pages/settings-sections";
@@ -173,6 +175,8 @@ import { useOrg } from "./org-context";
 import { StatusLine } from "./Presence";
 import { MyFace, OrgMark } from "./ProfilePhoto";
 import { openPalette } from "./palette";
+import { SidebarGrip } from "./SidebarGrip";
+import { ListLines, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
 import { MenuHorizon, SidebarHorizon, WorkspaceSky } from "./Sky";
@@ -230,7 +234,7 @@ export function channelInitials(name: string) {
 
 /**
  * The workspace sidebar. A team's (ADR 0260) is a tool column at its left edge (Ir para…, Início, the tools in sight,
- * Mais; Agora and the collapse at its foot) and the familiar list beside it: Não lidas, Threads, Favoritos, Canais with the
+ * Mais; Agora and the collapse at its foot) and the list beside it: Inbox, Favoritos, Canais with the
  * person's own sections, Mensagens diretas with people and agents together. A personal workspace (ADR 0159) has the
  * person on top (their menu, the bell and the collapse beside it), Go to… as the list's first row and no foot; what
  * sits in sight changes, never what can be reached.
@@ -240,6 +244,8 @@ export function Sidebar() {
   const { org, me } = useOrg();
   const orgId = org.id;
   const personal = isPersonal(org);
+  // How people and agents are listed (the chat settings): the faces' size follows it (`data-list`).
+  const listStyle: ChatListStyle = listStyleOf(org.chatPrefs);
   const dir = useDirectory(orgId);
   // No one else is a member (yet, or while the list loads): a personal workspace then lists no people and no #general.
   const alone = !dir.members.some((m) => m.userId !== me.user.id);
@@ -275,9 +281,9 @@ export function Sidebar() {
     threads: missionsWaiting + unreadThreads,
   };
   // The mode's defaults and order (ADR 0159). Code only where it has anything for me (ADR 0215 §12). A team's column
-  // holds every tool but the inbox and Threads, which Não lidas and Threads' row take in the list (ADR 0260).
+  // holds every tool but the inbox, the first row of its list.
   const toolOrder = offeredTools(sidebarItemOrder(personal), overview.data?.code, sidebarItems).filter(
-    (id) => personal || (id !== "waiting" && id !== "threads"),
+    (id) => personal || id !== "waiting",
   );
   const listed = toolOrder.filter((id) => inSidebarList(sidebarPlace(sidebarItems, id, personal), counts[id] ?? 0));
   const inMore = toolOrder.filter((id) => !listed.includes(id));
@@ -318,15 +324,24 @@ export function Sidebar() {
       {countOf(id)}
     </Link>
   );
-  // A tile of the column: its name in the tip, a dot for what is unread (ink) or for me (red), said in its label.
-  const dotOf = (id: SidebarItem): "you" | "unread" | undefined =>
-    (id === "issues" && taskMentions > 0) || (id === "waiting" && waitingOnMe > 0)
-      ? "you"
-      : (id === "issues" && unreadTasks > 0) || (id === "waiting" && unreadNotifications > 0)
-        ? "unread"
-        : undefined;
+  // A tile of the column: its name in the tip, and on its corner how many wait, as the list counts them: red for what
+  // is for me (a mention, something waiting on me), neutral for what is only unread. Said in its label.
+  // Threads: the threads I follow with an unread reply and the missions waiting for me.
+  const markOf = (id: SidebarItem): { kind: "you" | "unread"; count: number } | undefined => {
+    const you = id === "issues" ? taskMentions : id === "waiting" ? waitingOnMe : 0;
+    if (you > 0) return { kind: "you", count: you };
+    const unread =
+      id === "issues"
+        ? unreadTasks
+        : id === "waiting"
+          ? unreadNotifications
+          : id === "threads"
+            ? unreadThreads + missionsWaiting
+            : 0;
+    return unread > 0 ? { kind: "unread", count: unread } : undefined;
+  };
   const toolTile = (id: SidebarItem) => {
-    const dot = dotOf(id);
+    const mark = markOf(id);
     const name = t(`shell.${id}`);
     return (
       <Link
@@ -334,10 +349,20 @@ export function Sidebar() {
         to={SIDEBAR_TOOLS[id].to}
         params={{ orgId }}
         className="sidebar__tile"
-        aria-label={dot ? t(`sidebarColumn.${dot}`, { name }) : name}
-        data-dot={dot}
+        aria-label={mark ? t(`sidebarColumn.${mark.kind}Count`, { name, count: mark.count }) : name}
+        data-mark={mark?.kind}
       >
         <Icon name={SIDEBAR_TOOLS[id].icon} />
+        {mark &&
+          (mark.kind === "you" ? (
+            <CountBadge className="sidebar__tile-count" aria-hidden="true">
+              {badgeCount(mark.count)}
+            </CountBadge>
+          ) : (
+            <CountChip className="sidebar__tile-count sidebar__tile-count--quiet" aria-hidden="true">
+              {badgeCount(mark.count)}
+            </CountChip>
+          ))}
       </Link>
     );
   };
@@ -399,16 +424,18 @@ export function Sidebar() {
   const rail = !compact && collapsed;
   const float = tablet && !collapsed;
 
-  // The agents that talk to me (who manages agents may list the rest): each row opens its DM, so "the rest" are the
-  // agents whose DM opens for me (`opensDm`), never someone's private agent the key doesn't reach (ADR 0085 addendum
-  // of 2026-11-17), which Team still lists. Sectors stay on Equipe (ADR 0260).
-  const manages = can(org, "manage_agents");
+  // Each row opens its DM: the agents that talk to me, and any whose DM holds something for me whoever it answers, a
+  // teammate's private agent too (unlisted, so from every agent: ADR 0085 addendum of 2026-11-29). The rest stay on
+  // Equipe, with the sectors (ADR 0260).
   const team = dir.agents.filter((a) => !isRightHand(a));
   const arrivedAgents = useArrived(
     team.map((a) => a.id),
     !dir.loading,
   );
-  const shownAgents = team.filter((a) => canTalk(a) || (manages && view.showAllAgents && opensDm(a)));
+  const shownAgents = [...dir.agentById.values()].filter(
+    (a) => !isRightHand(a) && (canTalk(a) || dmHoldsMessages(dmOf.get(a.id) ?? {})),
+  );
+  const shownIds = new Set(shownAgents.map((a) => a.id));
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const quietGeneral = (c: Channel) =>
     c.name === "general" && !looksUnread(c) && !c.mentionCount && !pathname.endsWith(`/c/${c.id}`);
@@ -425,7 +452,7 @@ export function Sidebar() {
     pinned: personal ? pins.channels : [],
     onPrefetch: prefetch,
   });
-  const agentRow = (a: Agent, opts: { line?: boolean; move?: HTMLAttributes<HTMLAnchorElement> } = {}) => {
+  const agentRow = (a: Agent, opts: { move?: HTMLAttributes<HTMLAnchorElement> } = {}) => {
     const dm = dmOf.get(a.id);
     const unread = dm?.unread ?? 0;
     return (
@@ -444,8 +471,7 @@ export function Sidebar() {
           unread={unread}
           waitingFor={waitingFor.get(a.id)}
           live={busy.has(a.id) || waits.has(a.id) || waitingFor.has(a.id) || unread > 0}
-          pinned={personal && pins.agents.includes(a.id)}
-          oneLine={opts.line}
+          last={dm?.lastMessage}
           onPrefetch={() => dm && prefetch(dm.channelId)}
           onOpen={() => markOpen(dm?.channelId ?? a.id)}
           drag={opts.move}
@@ -459,6 +485,7 @@ export function Sidebar() {
       <ErrorBoundary key={m.userId} resetKey={m} fallback={unshownRow}>
         <PersonRow
           member={m}
+          last={dm?.lastMessage}
           unread={dm?.unread ?? 0}
           onPrefetch={() => dm && prefetch(dm.channelId)}
           onOpen={() => markOpen(dm?.channelId ?? m.userId)}
@@ -588,6 +615,7 @@ export function Sidebar() {
         {rightHand && (
           <RightHandRow
             agent={rightHand}
+            last={rightHandDm?.lastMessage}
             unread={rightHandDm?.unread ?? 0}
             onPrefetch={() => rightHandDm && prefetch(rightHandDm.channelId)}
             onOpen={() => rightHandDm && markOpen(rightHandDm.channelId)}
@@ -615,7 +643,7 @@ export function Sidebar() {
     ),
   };
 
-  // ── A team's list (ADR 0260): Não lidas, Threads, Favoritos, Canais, Mensagens diretas ──
+  // ── A team's list (ADR 0260): Inbox, Favoritos, Canais, Mensagens diretas ──
   const favoriteDrag = useListDrag(favorites.list, favorites.place, favorites.move);
   const channelById = new Map(listedChannels.map((c) => [c.id, c]));
   const favoriteRows = personal
@@ -626,7 +654,7 @@ export function Sidebar() {
         const move = favoriteDrag.row(key);
         if (f.kind === "agent") {
           const a = dir.agentById.get(f.id);
-          return a && (canTalk(a) || opensDm(a)) ? [agentRow(a, { line: true, move })] : [];
+          return a && (opensDm(a) || dmHoldsMessages(dmOf.get(a.id) ?? {})) ? [agentRow(a, { move })] : [];
         }
         if (f.kind === "person") {
           const m = f.id === me.user.id ? undefined : dir.memberById.get(f.id);
@@ -636,18 +664,33 @@ export function Sidebar() {
         return c ? [channelRows.row(c, { favorite: move })] : [];
       });
   // Mensagens diretas: everyone in the workspace and the agents that talk to me, together (`dmList`), less Favoritos.
-  const dmPeople: (DmListed & { member?: Member; agent?: Agent })[] = [
+  // The person may list the agents apart (the chat settings' `agentList`): Agentes, then a part per sector.
+  const agentsApart = !personal && agentListOf(org.chatPrefs) === "sections";
+  const agentListed: (DmListed & { member?: Member; agent?: Agent })[] = [
     ...(rightHand ? [{ kind: "agent" as const, id: rightHand.id, name: rightHand.name, agent: rightHand }] : []),
     ...shownAgents.map((a) => ({ kind: "agent" as const, id: a.id, name: a.name, agent: a })),
+  ].filter((l) => !isFavorite(l.kind, l.id));
+  const dmPeople: (DmListed & { member?: Member; agent?: Agent })[] = [
+    ...(agentsApart ? [] : agentListed),
     ...dir.members
       .filter((m) => m.userId !== me.user.id)
-      .map((m) => ({ kind: "person" as const, id: m.userId, name: m.name, member: m })),
-  ].filter((l) => !isFavorite(l.kind, l.id));
+      .map((m) => ({ kind: "person" as const, id: m.userId, name: m.name, member: m }))
+      .filter((l) => !isFavorite(l.kind, l.id)),
+  ];
   const dmRows = dmList(dmPeople, dms.data ?? [], {
     show: view.dms ?? "all",
     first: rightHand?.id,
     locale: i18n.language,
   });
+  const sectors = useAgentGroups(orgId).data;
+  const agentRows = agentsApart
+    ? dmList(agentListed, dms.data ?? [], { show: view.dms ?? "all", first: rightHand?.id, locale: i18n.language })
+    : [];
+  const sectorOf = new Map((sectors ?? []).flatMap((g) => g.agentIds.map((id) => [id, g.id] as const)));
+  const sectorParts = (sectors ?? [])
+    .map((group) => ({ group, rows: agentRows.filter((l) => sectorOf.get(l.id) === group.id) }))
+    .filter((p) => p.rows.length > 0);
+  const looseAgents = agentRows.filter((l) => !sectorOf.has(l.id));
   // Invitations not accepted yet, for who invites: the invited address with "Convite enviado" (ADR 0260 §5).
   const pendingInvites =
     useAllInvitations(orgId, invites && !personal).data?.filter((i) => i.status === "pending") ?? [];
@@ -658,46 +701,113 @@ export function Sidebar() {
     if (f.kind === "channel") return n + (channelById.get(f.id)?.mentionCount ?? 0);
     return n + (dmOf.get(f.id)?.unread ?? 0);
   }, 0);
-  // Não lidas: bold while any conversation or the inbox has something new, a red count for what waits for me.
-  const anyUnread =
-    unreadNotifications > 0 ||
-    (dms.data ?? []).some((d) => d.unread > 0) ||
-    listedChannels.some((c) => looksUnread(c) || (c.mentionCount ?? 0) > 0);
+  /** A person or an agent of Mensagens diretas: the right hand's own row, an agent's, a person's. */
+  const dmRowOf = (l: (typeof dmRows)[number]) =>
+    l.agent ? (
+      l.agent === rightHand ? (
+        <RightHandRow
+          key={l.id}
+          agent={l.agent}
+          last={rightHandDm?.lastMessage}
+          unread={rightHandDm?.unread ?? 0}
+          onPrefetch={() => rightHandDm && prefetch(rightHandDm.channelId)}
+          onOpen={() => rightHandDm && markOpen(rightHandDm.channelId)}
+        />
+      ) : (
+        agentRow(l.agent)
+      )
+    ) : (
+      l.member && personRow(l.member)
+    );
+  // Shrunk to its column, a team's sidebar keeps its conversations under the tools, as a personal one's rail does:
+  // Favoritos, the channels by their initials, Mensagens diretas; the counts stay on the faces.
+  const railList = !personal && rail && (
+    <div className="sidebar__col-list">
+      {favoriteRows.length > 0 && <hr className="sidebar__col-line" />}
+      {favoriteRows}
+      <hr className="sidebar__col-line" />
+      {listedChannels.filter((c) => !isFavorite("channel", c.id)).map((c) => channelRows.row(c))}
+      <hr className="sidebar__col-line" />
+      {agentRows.length > 0 && (
+        <>
+          {agentRows.map(dmRowOf)}
+          <hr className="sidebar__col-line" />
+        </>
+      )}
+      {dmRows.map(dmRowOf)}
+    </div>
+  );
+  const unreadIn = (rows: typeof agentRows) => rows.reduce((n, l) => n + (dmOf.get(l.id)?.unread ?? 0), 0);
+  const unshown = team.filter((a) => !shownIds.has(a.id)).length;
+  const seeAllAgents = listsAllAgents(org) && unshown > 0 && (
+    <Link to="/org/$orgId/team" params={{ orgId }} className="sidebar__item sidebar__see-all">
+      <Icon name="agent" />
+      <span className="sidebar__item-label">{t("sidebarAgents.more", { count: unshown })}</span>
+    </Link>
+  );
+  const newAgentRow = createAgentItem.length > 0 && (
+    <AddRow icon="plus" label={t("sidebarAgents.newAgent")} onClick={newAgent} />
+  );
+  // Its one choice, "Mostrar", filters agents and people alike (apart, the Agentes part has it too).
+  const listMenu = (label: string) => (
+    <Menu
+      align="end"
+      label={label}
+      trigger={
+        <Button variant="ghost" size="sm" iconOnly icon="more" className="sidebar__section-add" aria-label={label} />
+      }
+    >
+      <MenuRadioGroup
+        label={t("sidebarDms.show")}
+        value={view.dms ?? "all"}
+        onValueChange={(v) => setView((now) => ({ ...now, dms: v as SidebarDmShow }))}
+        options={(["all", "recent"] as const).map((value) => ({
+          value,
+          label: t(`sidebarDms.shows.${value}`),
+        }))}
+      />
+    </Menu>
+  );
+  // Apart (`agentsApart`): the agents in no sector, the right hand first, then each sector's, as Mensagens diretas
+  // orders them; Novo agente closes Agentes.
+  const agentParts = agentsApart && (
+    <>
+      {(looseAgents.length > 0 || newAgentRow || seeAllAgents) && (
+        <div className="sidebar__block" data-section="agents">
+          <SidebarSection
+            id="agents"
+            label={t("shell.agents")}
+            sections={sections}
+            className="sidebar__section--part"
+            summary={unreadIn(looseAgents) > 0 && <UnreadCount count={unreadIn(looseAgents)} />}
+            action={listMenu(t("agentGroups.options", { name: t("shell.agents") }))}
+          >
+            {looseAgents.map(dmRowOf)}
+            {newAgentRow}
+            {seeAllAgents}
+          </SidebarSection>
+        </div>
+      )}
+      {sectorParts.map(({ group, rows }) => (
+        <div key={group.id} className="sidebar__block" data-section="sector">
+          <SidebarSection
+            id={`sector:${group.id}`}
+            label={group.name}
+            sections={sections}
+            className="sidebar__section--part"
+            summary={unreadIn(rows) > 0 && <UnreadCount count={unreadIn(rows)} />}
+          >
+            {rows.map(dmRowOf)}
+          </SidebarSection>
+        </div>
+      ))}
+    </>
+  );
   const teamList = (
     <>
+      {/* The inbox heads the list: what waits on me, counted, then the conversations. */}
       <div className="sidebar__block" data-section="tools">
-        <div className="sidebar__group sidebar__tools">
-          <Link to="/org/$orgId/unreads" params={{ orgId }} className="sidebar__item" data-unread={anyUnread}>
-            <Icon name="unreads" />
-            <span className="sidebar__item-label">{t("unreads.title")}</span>
-            {/* A count of things that wait, in ink: red is for mentions and DMs alone (ADR 0260). */}
-            {waitingOnMe > 0 && (
-              <CountBadge role="img" aria-label={t("notifications.summaryWaiting", { count: waitingOnMe })}>
-                {badgeCount(waitingOnMe)}
-              </CountBadge>
-            )}
-          </Link>
-          <Link
-            to="/org/$orgId/threads"
-            params={{ orgId }}
-            className="sidebar__item"
-            data-unread={unreadThreads > 0}
-            title={unreadThreads > 0 ? t("shell.unreadThreads", { count: unreadThreads }) : undefined}
-          >
-            <Icon name="thread" />
-            <span className="sidebar__item-label">{t("shell.threads")}</span>
-            {/* The missions waiting for me (a tab of Threads), as a neutral count. */}
-            {missionsWaiting > 0 && (
-              <CountChip
-                className="sidebar__count"
-                role="img"
-                aria-label={t("shell.missionsWaiting", { count: missionsWaiting })}
-              >
-                {missionsWaiting}
-              </CountChip>
-            )}
-          </Link>
-        </div>
+        <div className="sidebar__group sidebar__tools">{toolRow("waiting")}</div>
       </div>
       {favoriteRows.length > 0 && (
         <div className="sidebar__block" data-section="favorites">
@@ -715,6 +825,7 @@ export function Sidebar() {
       <div className="sidebar__block" data-section="channels">
         {channelsPart}
       </div>
+      {agentParts}
       <div className="sidebar__block" data-section="people">
         <SidebarSection
           id="people"
@@ -724,41 +835,7 @@ export function Sidebar() {
           summary={dmsUnread > 0 && <UnreadCount count={dmsUnread} />}
           action={
             <>
-              <Menu
-                align="end"
-                label={t("sidebarDms.options")}
-                trigger={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    icon="more"
-                    className="sidebar__section-add"
-                    aria-label={t("sidebarDms.options")}
-                  />
-                }
-              >
-                <MenuRadioGroup
-                  label={t("sidebarDms.show")}
-                  value={view.dms ?? "all"}
-                  onValueChange={(v) => setView((now) => ({ ...now, dms: v as SidebarDmShow }))}
-                  options={(["all", "recent"] as const).map((value) => ({
-                    value,
-                    label: t(`sidebarDms.shows.${value}`),
-                  }))}
-                />
-                {manages && (
-                  <>
-                    <MenuSeparator />
-                    <MenuCheckboxItem
-                      checked={view.showAllAgents}
-                      onCheckedChange={(on) => setView((now) => ({ ...now, showAllAgents: on }))}
-                    >
-                      {t("sidebarAgents.showAll")}
-                    </MenuCheckboxItem>
-                  </>
-                )}
-              </Menu>
+              {listMenu(t("sidebarDms.options"))}
               {/* "Nova mensagem" is Ir para…, which finds anyone (people and agents). */}
               <Button
                 variant="ghost"
@@ -775,37 +852,13 @@ export function Sidebar() {
           {(dir.loading || dms.isLoading) && dmRows.length === 0 && (
             <SidebarSkeleton count={3} avatar label={t("common.loadingList")} />
           )}
-          {dmRows.map((l) =>
-            l.agent ? (
-              l.agent === rightHand ? (
-                <RightHandRow
-                  key={l.id}
-                  agent={l.agent}
-                  line
-                  unread={rightHandDm?.unread ?? 0}
-                  onPrefetch={() => rightHandDm && prefetch(rightHandDm.channelId)}
-                  onOpen={() => rightHandDm && markOpen(rightHandDm.channelId)}
-                />
-              ) : (
-                agentRow(l.agent, { line: true })
-              )
-            ) : (
-              l.member && personRow(l.member)
-            ),
-          )}
+          {dmRows.map(dmRowOf)}
           {pendingInvites.map((i) => (
             <InviteRow key={i.id} email={i.email} />
           ))}
           {invites && <AddRow icon="plus" label={t("sidebarDms.invite")} onClick={() => invite?.open()} />}
-          {createAgentItem.length > 0 && <AddRow icon="plus" label={t("sidebarAgents.newAgent")} onClick={newAgent} />}
-          {listsAllAgents(org) && team.length > shownAgents.length && (
-            <Link to="/org/$orgId/team" params={{ orgId }} className="sidebar__item sidebar__see-all">
-              <Icon name="agent" />
-              <span className="sidebar__item-label">
-                {t("sidebarAgents.more", { count: team.length - shownAgents.length })}
-              </span>
-            </Link>
-          )}
+          {!agentsApart && newAgentRow}
+          {!agentsApart && seeAllAgents}
         </SidebarSection>
       </div>
     </>
@@ -923,6 +976,7 @@ export function Sidebar() {
       className="sidebar"
       aria-label={t("shell.nav")}
       data-layout={personal ? undefined : "column"}
+      data-list={listStyle}
       data-rail={rail}
       data-float={float || undefined}
       ref={sideRef}
@@ -957,6 +1011,7 @@ export function Sidebar() {
             </Link>
             <ToolList items={listed} row={toolTile} />
             <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={() => setCustomizing(true)} tile />
+            {railList}
             <span className="sidebar__col-gap" />
             <AgoraButton className="sidebar__agora" align="end" />
             <Button {...collapseProps} className="sidebar__collapse" />
@@ -964,6 +1019,7 @@ export function Sidebar() {
           <div className="sidebar__main">{main}</div>
         </>
       )}
+      {!rail && !compact && !float && <SidebarGrip personal={personal} />}
     </nav>
   );
 }
@@ -995,8 +1051,8 @@ function CreateAgentTile({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-/** The fixed parts and one of the person's own channel sections as `section:<id>` (ADR 0260). */
-type SectionId = "favorites" | "channels" | "agents" | "people" | `section:${string}`;
+/** The fixed parts, one of the person's own channel sections as `section:<id>` (ADR 0260), a sector's agents as `sector:<id>`. */
+type SectionId = "favorites" | "channels" | "agents" | "people" | `section:${string}` | `sector:${string}`;
 
 /**
  * Which sidebar categories are closed, remembered in this browser for each person in each workspace. One closed by
@@ -1781,8 +1837,9 @@ function PinnedMark() {
 /**
  * An agent's row (its row is its DM). While it works its face moves and wears the orbit, and nothing else on the row
  * changes (ADR 0260 §7): what it is on, for whom and how long is in the row's title, workspace-wide (its work for me,
- * ADR 0084 addendum of 2026-11-13). `oneLine`: one line in Mensagens diretas and Favoritos, its name and a quiet "IA"; a
- * personal workspace's list keeps its role or work under the name. `drag`: its place among the favorites.
+ * ADR 0084 addendum of 2026-11-13). The person's list style (`listStyleOf`): `detailed`, the phone's home, its role as a
+ * tag and the time over its last message (or what it is on, why it is out, what it waits for); `compact`, one line, its
+ * role as a tag at the end. `drag`: its place among the favorites.
  * `live`: it works, waits or wrote to me.
  */
 function AgentRow({
@@ -1791,8 +1848,7 @@ function AgentRow({
   unread,
   waitingFor,
   live,
-  pinned,
-  oneLine = false,
+  last,
   onPrefetch,
   onOpen,
   drag,
@@ -1804,8 +1860,8 @@ function AgentRow({
   /** The offline computer it waits for (its brain runs there). */
   waitingFor?: string;
   live?: boolean;
-  pinned?: boolean;
-  oneLine?: boolean;
+  /** Its DM's last message, under its name in the detailed list. */
+  last?: DirectMessage["lastMessage"];
   onPrefetch: () => void;
   onOpen: () => void;
   drag?: HTMLAttributes<HTMLAnchorElement>;
@@ -1820,7 +1876,6 @@ function AgentRow({
   const work = shown?.work ?? null;
   // At work: a run this tab hears, or its work for me anywhere (work handed off in two agents' DM too).
   const busy = (state !== "idle" && !waitingFor) || work?.state === "working";
-  const chip = audienceChip(t, a);
   // Background work's minutes move with the anchor's line, every half minute; its work's every minute.
   const clock = useNow(shown?.line?.kind === "work" || work !== null, work ? WORK_TICK_MS : 30_000);
   const word = shown ? agentFaceWord(t, shown.presence) : null;
@@ -1841,9 +1896,6 @@ function AgentRow({
   const rowMenu = entityMenu(() => agentEntries(a));
   // Its owner and who manages it (ADR 0085 addendum of 2026-11-17): its settings on hover, like a channel's.
   const edits = managesAgent(a) || ownsAgentAs(a, me.user.id, dir.rolesOf(me.user.id));
-  // Listed for who manages it though it doesn't talk to them (its DM opens, `opensDm`): the line says who it talks to.
-  const locked = !canTalk(a);
-  const names = locked ? audienceNames(a, (id) => dir.memberById.get(id)?.name, dir.roleName) : [];
   // Working: its face wears the orbit (what it is on is in the row's title), so the row never changes height; the
   // orbit says it, so the face's "working" badge steps aside.
   const working = busy || shown?.line?.kind === "work" || shown?.presence === "working";
@@ -1856,17 +1908,8 @@ function AgentRow({
     : working
       ? line?.text
       : undefined;
-  // Under the name, one line of one height: its work (waiting on me, working, a wait, in line), why it is out, a return
-  // it set, who it talks to when that is limited, else its role (the agent's fixed label) as a tag.
-  const under =
-    out ??
-    (locked
-      ? names.length > 1
-        ? t("sidebarAgents.talksOnlyMore", { name: names[0], count: names.length - 1 })
-        : names[0]
-          ? t("sidebarAgents.talksOnly", { name: names[0] })
-          : chip
-      : a.role);
+  // Its role (the agent's fixed label), or whose it is when it doesn't answer me (`agentListTag`).
+  const role = agentListTag(t, a, { person: (id) => dir.memberById.get(id)?.name, role: dir.roleName });
   // Its title: who it is over what it does, whole ("Working · helping Ada · #sales · 22 min", "Back at 00:32 · #sales"):
   // the line under the name only says the status.
   const place =
@@ -1877,11 +1920,20 @@ function AgentRow({
     ? [upperFirst(doing.text, i18n.language), doing.place, place && `#${place}`, doing.time].filter(Boolean).join(" · ")
     : null;
   const title = doingTitle
-    ? `${[a.name, a.role].filter(Boolean).join(" · ")}\n${doingTitle}`
-    : [a.name, a.role, now ?? word, line?.text].filter(Boolean).join(" · ");
-  const roleTag = !locked && !out;
-  // One line has no room under the name: who it talks to, or why it is out, goes in its title.
-  const rowTitle = oneLine && under && under !== a.role ? `${title}\n${under}` : title;
+    ? `${[a.name, role].filter(Boolean).join(" · ")}\n${doingTitle}`
+    : [a.name, role, now ?? word, line?.text].filter(Boolean).join(" · ");
+  const waitTip = waitingFor ? t("outage.sidebar.tip", { name: waitingFor }) : null;
+  // Why it is out and what it waits for also go in its title (the compact list has no line for them).
+  const rowTitle = [title, out, waitTip].filter(Boolean).join("\n");
+  const list = listStyleOf(org.chatPrefs);
+  const lastLine = useLastLine(last);
+  // Its tag in quiet words after its name; "IA" only for one with no role.
+  const tag = (
+    <span className="sidebar__kind" title={role ? undefined : t("sidebarDms.agentTip")}>
+      {role || t("sidebarDms.agentTag")}
+    </span>
+  );
+  const count = useFaceCount(unread);
   const face = (
     <AgentAvatar
       agentId={a.id}
@@ -1889,6 +1941,7 @@ function AgentRow({
       size="sm"
       presence={working && shown?.presence === "working" ? null : (shown?.presence ?? null)}
       presenceLabel={word ?? undefined}
+      badge={count.badge}
       asleep={isOutOfOffice(shown?.line)}
       {...(waitingFor ? { state: "idle" as const, expression: "closed" as const } : {})}
     />
@@ -1905,7 +1958,7 @@ function AgentRow({
         onContextMenu={rowMenu.onContextMenu}
         to="/org/$orgId/dm/agent/$agentId"
         params={{ orgId: org.id, agentId: a.id }}
-        className="sidebar__item"
+        className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
         title={rowTitle}
         onMouseEnter={onPrefetch}
         onFocus={onPrefetch}
@@ -1917,51 +1970,34 @@ function AgentRow({
         onKeyDown={keysInTurn(drag?.onKeyDown, rowMenu.onKeyDown)}
       >
         {working ? <OrbitGlyph appearance={lookOf(a)}>{face}</OrbitGlyph> : face}
-        {oneLine ? (
+        {list === "detailed" ? (
+          <ListLines
+            name={a.name}
+            tag={tag}
+            time={lastLine?.time}
+            line={
+              doing ? (
+                <AgentWorkLine line={doing} className="sidebar__preview" />
+              ) : out ? (
+                <span className="sidebar__preview">{out}</span>
+              ) : waitTip ? (
+                <span className="sidebar__preview">{waitTip}</span>
+              ) : (
+                <LastLine last={lastLine} />
+              )
+            }
+          />
+        ) : (
           <>
-            <span className="sidebar__item-label">{a.name}</span>
-            <span className="sidebar__kind ac-tag" title={t("sidebarDms.agentTip")}>
-              {t("sidebarDms.agentTag")}
-            </span>
-            {working && now && <span className="ac-visually-hidden">{now}</span>}
+            <RowName name={a.name} tag={tag} />
+            {count.end}
           </>
-        ) : (
-          <span className="sidebar__item-text">
-            <span className={doing || under ? "sidebar__item-label ac-captop" : "sidebar__item-label"}>{a.name}</span>
-            {/* What it is on, for screen readers, after its name (the orbit before it says it to the eye). */}
-            {working && (state === "idle" && doingTitle ? doingTitle : now) && (
-              <span className="ac-visually-hidden">{state === "idle" && doingTitle ? doingTitle : now}</span>
-            )}
-            {doing ? (
-              <AgentWorkLine line={doing} className="sidebar__item-role" />
-            ) : (
-              under && <span className={cx("sidebar__item-role", roleTag && "ac-tag")}>{under}</span>
-            )}
-          </span>
         )}
-        {unread > 0 ? (
-          <UnreadCount count={unread} />
-        ) : waitingFor && !doing ? (
-          <span className="sidebar__item-meta sidebar__waiting" title={t("outage.sidebar.tip", { name: waitingFor })}>
-            <Icon name="waiting" size={14} />
-            {t("outage.sidebar.waiting")}
-          </span>
-        ) : pinned ? (
-          <PinnedMark />
-        ) : (
-          chip && (
-            <span className="sidebar__item-meta sidebar__item-meta--audience">
-              <span
-                className="sidebar__lock"
-                role="img"
-                aria-label={chip}
-                title={audienceNotice(t, a, (id) => dir.memberById.get(id)?.name, dir.roleName) || chip}
-              >
-                <Icon name="lock" size={14} />
-              </span>
-            </span>
-          )
+        {/* What it is on, for screen readers, after its name (the orbit before it says it to the eye). */}
+        {working && (state === "idle" && doingTitle ? doingTitle : now) && (
+          <span className="ac-visually-hidden">{state === "idle" && doingTitle ? doingTitle : now}</span>
         )}
+        {count.words}
       </Link>
       {edits && (
         <span className="sidebar__row-acts">
@@ -1982,63 +2018,53 @@ function AgentRow({
 
 /**
  * The team's right hand (ADR 0137), always the first row of Agents, a plain row like any agent's: its face, its name
- * over its label as a tag ("your right hand"), a one-time "New" until its DM first opens (in this browser), and its
- * DM's unread count. It opens the
- * person's DM with it. Never sorted, pinned, dragged or hidden; a closed AGENTES still shows it.
+ * over its label as a tag ("your right hand") and its DM's unread count. It opens the person's DM with it. Never
+ * sorted, pinned, dragged or hidden; a closed AGENTES still shows it.
  */
 function RightHandRow({
   agent: a,
   unread,
-  line = false,
+  last,
   onPrefetch,
   onOpen,
 }: {
   agent: Agent;
   unread: number;
-  /** One line, as Mensagens diretas' rows (ADR 0260): its label as the tag after the name. */
-  line?: boolean;
+  /** Its DM's last message, under its name in the detailed list. */
+  last?: DirectMessage["lastMessage"];
   onPrefetch: () => void;
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
-  const { org, me } = useOrg();
-  const fresh = rightHandSeen.useFresh(rightHandSeenKey(me.user.id, org.id));
+  const { org } = useOrg();
   const shown = useAgentPresence(a.id);
   const label = t("rightHand.label");
+  const list = listStyleOf(org.chatPrefs);
+  const lastLine = useLastLine(last);
+  const count = useFaceCount(unread);
+  const tag = <span className="sidebar__kind">{label}</span>;
   return (
     <Link
       to="/org/$orgId/dm/agent/$agentId"
       params={{ orgId: org.id, agentId: a.id }}
-      className="sidebar__item"
-      title={`${a.name} · ${label}`}
+      className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
+      title={[a.name, label, shown ? agentFaceWord(t, shown.presence) : null].filter(Boolean).join(" · ")}
       onMouseEnter={onPrefetch}
       onFocus={onPrefetch}
       onClick={onOpen}
       data-unread={unread > 0}
       data-right-hand=""
     >
-      <AgentAvatar agentId={a.id} name={a.name} size="sm" presence={shown?.presence ?? null} />
-      {line ? (
+      <AgentAvatar agentId={a.id} name={a.name} size="sm" presence={shown?.presence ?? null} badge={count.badge} />
+      {list === "detailed" ? (
+        <ListLines name={a.name} tag={tag} time={lastLine?.time} line={<LastLine last={lastLine} />} />
+      ) : (
         <>
-          <span className="sidebar__item-label">{a.name}</span>
-          <span className="sidebar__kind ac-tag">{label}</span>
+          <RowName name={a.name} tag={tag} />
+          {count.end}
         </>
-      ) : (
-        <span className="sidebar__item-text">
-          <span className="sidebar__item-label ac-captop">{a.name}</span>
-          <span className="sidebar__item-role ac-tag">{label}</span>
-        </span>
       )}
-      {unread > 0 ? (
-        <UnreadCount count={unread} />
-      ) : (
-        fresh && (
-          <span className="sidebar__item-meta sidebar__new">
-            <span className="sidebar__new-dot" aria-hidden="true" />
-            {t("rightHand.newDot")}
-          </span>
-        )
-      )}
+      {count.words}
     </Link>
   );
 }
@@ -2047,12 +2073,15 @@ function RightHandRow({
 function PersonRow({
   member: m,
   unread,
+  last,
   onPrefetch,
   onOpen,
   rowProps,
 }: {
   member: Member;
   unread: number;
+  /** Our DM's last message, under the name in the detailed list. */
+  last?: DirectMessage["lastMessage"];
   onPrefetch: () => void;
   onOpen: () => void;
   /** Its place among the favorites: dragging and Alt+Shift+↑/↓. */
@@ -2065,12 +2094,15 @@ function PersonRow({
   const line = shown?.status ? personLine(shown.status) : null;
   const personEntries = usePersonMenu();
   const menu = entityMenu(() => personEntries(m));
+  const list = listStyleOf(org.chatPrefs);
+  const lastLine = useLastLine(last);
+  const count = useFaceCount(unread);
   return (
     <Link
       onContextMenu={menu.onContextMenu}
       to="/org/$orgId/dm/person/$userId"
       params={{ orgId: org.id, userId: m.userId }}
-      className="sidebar__item"
+      className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
       title={[m.name, word, line?.text].filter(Boolean).join(" · ")}
       data-unread={unread > 0}
       data-presence={shown?.presence}
@@ -2086,9 +2118,17 @@ function PersonRow({
         imageUrl={m.image}
         presence={shown?.presence ?? null}
         presenceLabel={word ?? undefined}
+        badge={count.badge}
       />
-      <span className="sidebar__item-label">{m.name}</span>
-      {unread > 0 && <UnreadCount count={unread} />}
+      {list === "detailed" ? (
+        <ListLines name={m.name} time={lastLine?.time} line={<LastLine last={lastLine} />} />
+      ) : (
+        <>
+          <span className="sidebar__item-label">{m.name}</span>
+          {count.end}
+        </>
+      )}
+      {count.words}
     </Link>
   );
 }
@@ -2112,6 +2152,36 @@ function InviteRow({ email }: { email: string }) {
 }
 
 /** Convidar pessoas, Novo agente: a row like the people's, an empty face with a plus where a face would be. */
+/** A DM's last message as the detailed list says it: when, its words, and "You:" before mine. */
+function useLastLine(last: DirectMessage["lastMessage"] | undefined) {
+  const { t, i18n } = useTranslation();
+  const { me } = useOrg();
+  if (!last) return null;
+  const mine = last.mine ?? (last.authorType === "person" && last.authorId === me.user.id);
+  return {
+    time: listTime(t, i18n.language, last.createdAt),
+    text: previewBody(t, last.body, last.meta ?? null, last.mediaKind),
+    lead: mine ? upperFirst(t("common.you"), i18n.language) : null,
+  };
+}
+
+/** The last message under a name ("You: …" when it is mine), or a word that nothing was said yet. */
+function LastLine({ last }: { last: ReturnType<typeof useLastLine> }) {
+  const { t } = useTranslation();
+  return (
+    <span className="sidebar__preview">
+      {last ? (
+        <>
+          {last.lead && <span className="sidebar__preview-lead">{`${last.lead}: `}</span>}
+          {last.text}
+        </>
+      ) : (
+        t("sidebarDms.noMessages")
+      )}
+    </span>
+  );
+}
+
 function AddRow({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
     <button type="button" className="sidebar__item sidebar__new-agent" onClick={onClick}>
@@ -2121,6 +2191,24 @@ function AddRow({ icon, label, onClick }: { icon: IconName; label: string; onCli
       <span className="sidebar__item-label">{label}</span>
     </button>
   );
+}
+
+/**
+ * A DM's unread count. In the detailed list, on its face's corner in the presence badge's place (its presence stays in
+ * the row's title); the face is hidden from screen readers, so `words`, in the row, says it. The compact list's 24px
+ * face is too small to hold "99+": there it ends the row (`end`).
+ */
+function useFaceCount(count: number) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  if (count <= 0) return { badge: undefined, words: null, end: null };
+  if (listStyleOf(org.chatPrefs) !== "detailed")
+    return { badge: undefined, words: null, end: <UnreadCount count={count} /> };
+  return {
+    badge: <CountBadge className="sidebar__face-count">{badgeCount(count)}</CountBadge>,
+    words: <span className="ac-visually-hidden">{t("shell.unread", { count })}</span>,
+    end: null,
+  };
 }
 
 /**
