@@ -2549,13 +2549,6 @@
       "when": 1795815963197,
       "tag": "0368_tool_label_words",
       "breakpoints": true
-    },
-    {
-      "idx": 366,
-      "version": "7",
-      "when": 1795820157156,
-      "tag": "0369_agent_personal_mcp",
-      "breakpoints": true
     }
   ]
 }
