@@ -2038,10 +2038,6 @@ export function agentRoutes(deps: AppDeps) {
               description:
                 "Ignored: long work follows the plan's paid extra usage on the agent's owner's own plan (ADR 0118). Older apps send it.",
             }),
-            personalMcp: z.boolean().optional().openapi({
-              description:
-                "Claude Code on its computer loads that computer owner's own MCP servers and settings (`~/.claude.json`). Only who connected the computer changes it (`brain.personal_mcp_owner_only`); another computer or brain turns it off. Omitted = keep.",
-            }),
             onlyOwner: z.boolean().optional().openapi({
               description:
                 "\"Atende outras pessoas\" turned off (ADR 0059): true, only its owner talks to it; false, whoever its audience's people list lets in, everyone with no list (its owner or an admin, on a plan too). Omitted = keep; switching onto a plan makes it the owner's only. Audited as `agent.audience_changed`.",

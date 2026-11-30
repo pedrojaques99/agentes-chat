@@ -6493,9 +6493,7 @@
           "alsoSwitch": "Ook wisselen",
           "signedOut": "{{account}} is uitgelogd bij {{brand}}. {{name}} antwoordt niet tot je opnieuw inlogt of een ander account kiest.",
           "empty": "{{name}} heeft nog geen AI-account om mee te denken."
-        },
-        "personalMcpTitle": "Mijn MCP-servers op deze computer gebruiken",
-        "personalMcpHint": "Claude Code laadt ook de MCP-servers en instellingen die je op deze computer hebt (Premiere, Figma desktop, lokale tools). Alleen jij, die hem verbond, kunt dit aanzetten."
+        }
       },
       "computer": {
         "title": "Waar werkt {{name}}?",
@@ -16947,8 +16945,7 @@
       "brainUnavailable": "Deze AI is nog niet ingesteld op {{computer}}. Stel hem daar in, of kies een andere.",
       "offline": "{{name}} is nu offline. Probeer het opnieuw zodra hij terug is.",
       "paused": "{{name}} is gepauzeerd: er start niets nieuws op tot hij wordt hervat.",
-      "timeout": "De computer antwoordde niet op tijd. Probeer het opnieuw.",
-      "personalMcpOwnerOnly": "Alleen wie deze computer verbond, kan zijn MCP-servers aan een agent uitlenen."
+      "timeout": "De computer antwoordde niet op tijd. Probeer het opnieuw."
     },
     "github": {
       "repoMissing": "De repository {{repo}} is privé of bestaat niet op GitHub.",

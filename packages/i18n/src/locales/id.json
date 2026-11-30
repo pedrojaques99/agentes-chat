@@ -6223,9 +6223,7 @@
           "alsoSwitch": "Ganti juga",
           "signedOut": "{{account}} keluar dari {{brand}}. {{name}} tidak akan menjawab sampai kamu masuk lagi atau memilih akun lain.",
           "empty": "{{name}} belum punya akun AI untuk berpikir."
-        },
-        "personalMcpTitle": "Gunakan server MCP saya di komputer ini",
-        "personalMcpHint": "Claude Code juga memuat server MCP dan pengaturan yang kamu siapkan di komputer ini (Premiere, Figma desktop, alat lokal). Hanya kamu, yang menghubungkannya, yang bisa menyalakan ini."
+        }
       },
       "computer": {
         "title": "Di mana {{name}} bekerja?",
@@ -16313,8 +16311,7 @@
       "brainUnavailable": "AI ini belum disiapkan di {{computer}}. Siapkan di sana, atau pilih yang lain.",
       "offline": "{{name}} sedang offline. Coba lagi setelah ia kembali.",
       "paused": "{{name}} dijeda: tidak ada yang baru dimulai di sana sampai dilanjutkan.",
-      "timeout": "Komputer tidak menjawab tepat waktu. Coba lagi.",
-      "personalMcpOwnerOnly": "Hanya yang menghubungkan komputer ini yang bisa meminjamkan server MCP-nya ke agen."
+      "timeout": "Komputer tidak menjawab tepat waktu. Coba lagi."
     },
     "github": {
       "repoMissing": "Repositori {{repo}} privat atau tidak ada di GitHub.",

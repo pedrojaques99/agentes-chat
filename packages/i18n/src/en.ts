@@ -6771,9 +6771,6 @@ export const en = {
       failed: "Couldn't save. Try again.",
       use: "Use",
       brain: {
-        personalMcpTitle: "Use my MCP servers on this computer",
-        personalMcpHint:
-          "Claude Code also loads the MCP servers and settings you set up on this computer (Premiere, Figma desktop, local tools). Only you, who connected it, can turn this on.",
         model: "API key",
         modelText: "Paid per use. It counts against {{name}}'s budget.",
         /** A plan's card: `plan` is its name ("Claude", "ChatGPT", "OpenCode Go"). */
@@ -17459,7 +17456,6 @@ export const en = {
       windowsOneGemini:
         "On Windows, a computer uses one Gemini account at a time. Remove the other Gemini account from this computer to sign in with this one.",
       brainUnavailable: "This AI isn't set up on {{computer}} yet. Set it up there, or choose another one.",
-      personalMcpOwnerOnly: "Only who connected this computer can lend its own MCP servers to an agent.",
       offline: "{{name}} is offline right now. Try again once it's back.",
       paused: "{{name}} is paused: nothing new starts on it until it's resumed.",
       timeout: "The computer didn't answer in time. Try again.",

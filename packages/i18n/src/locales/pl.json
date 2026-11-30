@@ -6966,9 +6966,7 @@
           "alsoSwitch": "Zmień też",
           "signedOut": "Konto {{account}} wylogowało się z {{brand}}. {{name}} nie odpowie, dopóki nie zalogujesz się ponownie albo nie wybierzesz innego konta.",
           "empty": "{{name}} nie ma jeszcze konta AI do myślenia."
-        },
-        "personalMcpTitle": "Używaj moich serwerów MCP na tym komputerze",
-        "personalMcpHint": "Claude Code wczytuje też serwery MCP i ustawienia, które masz na tym komputerze (Premiere, Figma na komputer, narzędzia lokalne). Włączyć to może tylko osoba, która go podłączyła."
+        }
       },
       "computer": {
         "title": "Gdzie pracuje {{name}}?",
@@ -18036,8 +18034,7 @@
       "brainUnavailable": "Ta AI nie jest jeszcze skonfigurowana na {{computer}}. Skonfiguruj ją tam albo wybierz inną.",
       "offline": "{{name}} jest teraz offline. Spróbuj ponownie, gdy wróci.",
       "paused": "{{name}} jest wstrzymany: nic nowego na nim nie ruszy, dopóki nie zostanie wznowiony.",
-      "timeout": "Komputer nie odpowiedział na czas. Spróbuj ponownie.",
-      "personalMcpOwnerOnly": "Tylko osoba, która podłączyła ten komputer, może użyczyć jego serwerów MCP agentowi."
+      "timeout": "Komputer nie odpowiedział na czas. Spróbuj ponownie."
     },
     "github": {
       "repoMissing": "Repozytorium {{repo}} jest prywatne albo nie istnieje na GitHub.",

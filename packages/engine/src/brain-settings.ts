@@ -690,8 +690,6 @@ export interface AgentBrainView {
   fallback: false;
   /** Deprecated, read-only (see `fallback`): whether long work may use the plan's paid extra usage (`paysExtraUsage`). */
   extraUsage: boolean;
-  /** Its Claude Code loads the computer owner's own MCP servers (`brainPersonalMcp`). */
-  personalMcp: boolean;
   computer: BrainComputer | null;
   options: BrainOption[];
   /** Every computer the caller may give the agent (admins: all; its owner: the ones they connected), with its options. */
@@ -902,7 +900,6 @@ function view(
     effectiveModel: brain === "model" ? null : (agent.brainModel ?? defaultBrainModel(brain)),
     fallback: false,
     extraUsage: paysExtraUsage(agent),
-    personalMcp: agent.brainPersonalMcp,
     computer: machine
       ? { machineId: machine.id, name: machine.name, online: shownOnline(machine), os: machine.os }
       : null,
@@ -953,7 +950,6 @@ async function personalAgent(db: Database, agent: Agent, userId: string, account
     brainEffort: own?.brainEffort ?? null,
     brainAccountId: own?.brainAccountId ?? null,
     brainAccountLentBy: own?.brainAccountLentBy ?? null,
-    brainPersonalMcp: false,
     planForOthers: false,
   };
   if (own && !own.brainAccountId && own.machineId && account === undefined) {
@@ -1364,8 +1360,6 @@ export interface AgentBrainInput {
   fallback?: unknown;
   /** Ignored: older apps still send it (paid extra usage follows the plan, ADR 0118). */
   extraUsage?: unknown;
-  /** Its Claude Code loads the computer owner's own MCP servers; only that owner changes it. Omitted = keep. */
-  personalMcp?: unknown;
   /**
    * "Atende outras pessoas" turned off (ADR 0059 §5): true, only its owner talks
    * to it; false, whoever its "who can talk" list lets in (everyone with no
@@ -1441,9 +1435,6 @@ export async function setAgentBrain(
   if (input.brain !== undefined && !isBrainKind(input.brain)) {
     throw new ValidationError("Choose model, claude_code, codex or cursor", "brain.invalid");
   }
-  if (input.personalMcp !== undefined && typeof input.personalMcp !== "boolean") {
-    throw new ValidationError("personalMcp is on or off", "brain.invalid");
-  }
   if (input.onlyOwner !== undefined && typeof input.onlyOwner !== "boolean") {
     throw new ValidationError("onlyOwner is on or off", "brain.invalid");
   }
@@ -1510,16 +1501,6 @@ export async function setAgentBrain(
   const planOwner = lentBy && account ? await accountOwnerOf(deps.db, orgId, account) : agent.ownerUserId;
   // The plan changes hands (someone else's given now, or back from one): it starts as on a new plan.
   const ownerSwitch = accountChanged && (lentBy !== null || agent.brainAccountLentBy != null);
-  // The computer owner's own servers and settings: only they lend them, and only to Claude Code. Another computer or
-  // brain starts with it off.
-  const personalBefore = changed ? false : agent.brainPersonalMcp;
-  const personalMcp = brain === "claude_code" && ((input.personalMcp as boolean | undefined) ?? personalBefore);
-  if (input.personalMcp !== undefined && personalMcp !== personalBefore && machine?.pairedByUserId !== userId) {
-    throw new ForbiddenError(
-      "Only who connected this computer lends its own MCP servers to an agent",
-      "brain.personal_mcp_owner_only",
-    );
-  }
   if (input.effort !== undefined && input.effort !== null && !isBrainEffortSetting(input.effort)) {
     throw new ValidationError("Choose auto, low, medium, high, xhigh or max", "brain.invalid_effort");
   }
@@ -1566,7 +1547,6 @@ export async function setAgentBrain(
   const thinks =
     changed ||
     model !== agent.brainModel ||
-    personalMcp !== agent.brainPersonalMcp ||
     account !== agent.brainAccountId ||
     effort !== agent.brainEffort ||
     speed !== agent.brainSpeed ||
@@ -1612,7 +1592,6 @@ export async function setAgentBrain(
       .set({
         brain,
         brainModel: model,
-        brainPersonalMcp: personalMcp,
         brainAccountId: account,
         brainAccountLentBy: lentBy,
         brainAccountPinned: pinned,
@@ -1677,14 +1656,13 @@ export async function setAgentBrain(
         from: {
           brain: from,
           model: agent.brainModel,
-          personalMcp: agent.brainPersonalMcp,
           account: agent.brainAccountId,
           effort: agent.brainEffort,
           speed: agent.brainSpeed,
           contextTokens: agent.contextTokens,
           accountPinned: agent.brainAccountPinned,
         },
-        to: { brain, model, personalMcp, account, effort, speed, contextTokens, accountPinned: pinned },
+        to: { brain, model, account, effort, speed, contextTokens, accountPinned: pinned },
         ...(rightHand ? { planForOthers: { from: agent.planForOthers, to: planForOthers } } : {}),
         ...options.audit,
       },
@@ -1717,7 +1695,6 @@ export async function setAgentBrain(
     ...agent,
     brain,
     brainModel: model,
-    brainPersonalMcp: personalMcp,
     brainAccountId: account,
     brainAccountLentBy: lentBy,
     brainAccountPinned: pinned,

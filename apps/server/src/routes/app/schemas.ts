@@ -1385,9 +1385,6 @@ export const AgentBrain = z
       description:
         "Read-only: long work may go on into the plan's paid extra usage where the plan reports it (ADR 0118), never on a plan lent to the agent nor for the right hand. Older phone builds still draw it.",
     }),
-    personalMcp: z
-      .boolean()
-      .openapi({ description: "Its Claude Code loads the computer owner's own MCP servers and settings." }),
     computer: z.object({ machineId: z.uuid(), name: z.string(), online: z.boolean() }).nullable(),
     options: z.array(BrainOption),
     machines: z.array(BrainMachine).openapi({

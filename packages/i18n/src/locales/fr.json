@@ -6713,9 +6713,7 @@
           "alsoSwitch": "Changer aussi",
           "signedOut": "{{account}} s'est déconnecté de {{brand}}. {{name}} ne répondra pas tant que vous ne vous serez pas reconnecté ou n'aurez pas choisi un autre compte.",
           "empty": "{{name}} n'a pas encore de compte d'IA pour réfléchir."
-        },
-        "personalMcpTitle": "Utiliser mes serveurs MCP de cet ordinateur",
-        "personalMcpHint": "Claude Code charge aussi les serveurs MCP et les réglages que vous avez sur cet ordinateur (Premiere, Figma bureau, outils locaux). Seule la personne qui l'a connecté peut l'activer."
+        }
       },
       "computer": {
         "title": "Où {{name}} travaille-t-il ?",
@@ -17450,8 +17448,7 @@
       "brainUnavailable": "Cette IA n'est pas encore configurée sur {{computer}}. Configurez-la là-bas, ou choisissez-en une autre.",
       "offline": "{{name}} est hors ligne pour le moment. Réessayez quand il sera de retour.",
       "paused": "{{name}} est en pause : rien de nouveau n'y démarre tant qu'il n'a pas repris.",
-      "timeout": "L'ordinateur n'a pas répondu à temps. Réessayez.",
-      "personalMcpOwnerOnly": "Seule la personne qui a connecté cet ordinateur peut prêter ses serveurs MCP à un agent."
+      "timeout": "L'ordinateur n'a pas répondu à temps. Réessayez."
     },
     "github": {
       "repoMissing": "Le dépôt {{repo}} est privé ou n'existe pas sur GitHub.",

@@ -32,11 +32,9 @@ import {
   DialogFooter,
   Icon,
   type IconName,
-  InfoHint,
   ProviderLogo,
   planState,
   SettingNote,
-  Switch,
 } from "@agenteschat/ui";
 
 import { useNavigate } from "@tanstack/react-router";
@@ -110,9 +108,6 @@ interface Switched {
   from: string;
 }
 
-interface MoreDraft extends Advanced {
-  personalMcp: boolean;
-}
 /**
  * A sign-in on the agent's computer: a new account of a plan (`choice`), or an account listed here signed in again
  * (`again`) or for this agent too (`also`).
@@ -214,7 +209,7 @@ function BrainFlow({
   const [adding, setAdding] = useState<Adding>();
   const [othersOpen, setOthersOpen] = useState(false);
   const [arrived, setArrived] = useState<MachineAccount | null>(null);
-  const [more, setMore] = useState<MoreDraft | null>(null);
+  const [more, setMore] = useState<Advanced | null>(null);
   const [fold, setFold] = useState<"effort" | "speed" | "context" | null>(null);
   const [machinePick, setMachinePick] = useState<string>();
   const [copying, setCopying] = useState(false);
@@ -558,12 +553,11 @@ function BrainFlow({
   // ── how it thinks ──
   // "Só esta conta" where its account could move on, or where it is on: a right hand's own plan never moves.
   const pinShown = !view.scope && (s.moves || view.accountPinned === true);
-  const moreNow: MoreDraft = {
+  const moreNow: Advanced = {
     effort: s.effort,
     speed: s.speedOn ? view.speed : "standard",
     contextTokens: s.savedContext,
     onlyOwner: view.onlyOwner,
-    personalMcp: view.personalMcp,
     ...(pinShown ? { accountPinned: view.accountPinned === true } : {}),
   };
   const m = more ?? moreNow;
@@ -581,7 +575,6 @@ function BrainFlow({
     if (s.kind !== "model") {
       if (s.speedOn && m.speed !== view.speed) input.speed = m.speed;
       if (m.onlyOwner !== view.onlyOwner) input.onlyOwner = m.onlyOwner;
-      if (m.personalMcp !== view.personalMcp) input.personalMcp = m.personalMcp;
       if (m.accountPinned !== undefined && m.accountPinned !== (view.accountPinned === true))
         input.accountPinned = m.accountPinned;
     }
@@ -1038,23 +1031,6 @@ function BrainFlow({
               <PinAccount on={m.accountPinned} onChange={(on) => setMore({ ...m, accountPinned: on })} />
             </div>
           )}
-          {s.kind === "claude_code" && view.ownSignIn && (
-            <div className="bd-row">
-              <div className="plan-replies">
-                <span className="ac-hintline">
-                  <label htmlFor="bd-personal-mcp">{t("agentPage.work.brain.personalMcpTitle")}</label>
-                  <InfoHint name={t("common.about", { label: t("agentPage.work.brain.personalMcpTitle") })}>
-                    {t("agentPage.work.brain.personalMcpHint")}
-                  </InfoHint>
-                </span>
-                <Switch
-                  id="bd-personal-mcp"
-                  checked={m.personalMcp}
-                  onCheckedChange={(on) => setMore({ ...m, personalMcp: on })}
-                />
-              </div>
-            </div>
-          )}
           {s.runsOn.length > 1 && can("machine") && (
             <BrainLine
               label={t("agentPage.work.brain.v2.computer")}
@@ -1185,7 +1161,7 @@ function BrainFlow({
                 reset.accountPinned === m.accountPinned) ||
               busy
             }
-            onClick={() => setMore({ ...reset, personalMcp: m.personalMcp })}
+            onClick={() => setMore(reset)}
           >
             {t("agentPage.work.brain.advanced.defaults")}
           </Button>

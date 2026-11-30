@@ -6441,9 +6441,7 @@
           "alsoSwitch": "Onları da değiştir",
           "signedOut": "{{account}}, {{brand}} hesabından çıktı. Yeniden giriş yapana ya da başka bir hesap seçene kadar {{name}} yanıt vermeyecek.",
           "empty": "{{name}} için henüz düşünecek bir yapay zekâ hesabı yok."
-        },
-        "personalMcpTitle": "Bu bilgisayardaki MCP sunucularımı kullan",
-        "personalMcpHint": "Claude Code bu bilgisayarda kurduğun MCP sunucularını ve ayarları da yükler (Premiere, Figma masaüstü, yerel araçlar). Bunu yalnızca bilgisayarı bağlayan sen açabilirsin."
+        }
       },
       "computer": {
         "title": "{{name}} nerede çalışsın?",
@@ -16802,8 +16800,7 @@
       "brainUnavailable": "Bu yapay zekâ {{computer}} üzerinde henüz kurulmadı. Orada kurun ya da başka birini seçin.",
       "offline": "{{name}} şu an çevrimdışı. Geri geldiğinde tekrar deneyin.",
       "paused": "{{name}} duraklatıldı: devam ettirilene kadar üzerinde yeni bir şey başlamaz.",
-      "timeout": "Bilgisayar zamanında yanıt vermedi. Tekrar deneyin.",
-      "personalMcpOwnerOnly": "Bu bilgisayarın MCP sunucularını bir ajana yalnızca onu bağlayan kişi ödünç verebilir."
+      "timeout": "Bilgisayar zamanında yanıt vermedi. Tekrar deneyin."
     },
     "github": {
       "repoMissing": "{{repo}} deposu gizli ya da GitHub'da yok.",

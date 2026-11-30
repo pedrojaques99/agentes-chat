@@ -5,7 +5,7 @@
  *   bun scripts/visant/sync-upstream.ts            merge, check, leave the result committed locally
  *   bun scripts/visant/sync-upstream.ts --check    only say what a merge would bring and whether it would collide
  *   bun scripts/visant/sync-upstream.ts --continue after a stop on conflicts: `git merge upstream/main`, resolve, then
- *                                                  this commits the merge and goes on from the migration (2b)
+ *                                                  this commits the merge and runs the checks
  *
  * The checks, in order:
  *   1. Migrations: the server compares the database's migrations with the build's BY POSITION
@@ -69,11 +69,8 @@ if (behind === 0 && !resumed) {
 const [ours, up] = await Promise.all([journalAt("HEAD"), journalAt(theirs)]);
 const upTags = new Set(up.map((e) => e.tag));
 const lastUp = up.at(-1)?.idx ?? -1;
-const collisions = resumed
-  ? ours.some((e) => e.tag.endsWith("_agent_personal_mcp"))
-    ? []
-    : [{ idx: -1, tag: "dropped_agent_personal_mcp", when: 0 }]
-  : ours.filter((e) => !upTags.has(e.tag) && e.idx <= lastUp);
+// The fork keeps no migration of its own: its one setting lives on the computer (runner/personal-mcp.ts).
+const collisions = resumed ? [] : ours.filter((e) => !upTags.has(e.tag) && e.idx <= lastUp);
 const newUp = up.filter((e) => !ours.some((o) => o.tag === e.tag));
 if (newUp.length) console.log(`Upstream migrations coming: ${newUp.map((e) => e.tag).join(", ")}`);
 if (collisions.length && !resumed) {

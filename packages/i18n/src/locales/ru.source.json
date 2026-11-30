@@ -59871,10 +59871,7 @@
   },
   "agentPage": {
     "work": {
-      "brain": {
-        "personalMcpTitle": "Use my MCP servers on this computer",
-        "personalMcpHint": "Claude Code also loads the MCP servers and settings you set up on this computer (Premiere, Figma desktop, local tools). Only you, who connected it, can turn this on."
-      }
+      "brain": {}
     }
   },
   "connectors": {
@@ -59889,8 +59886,6 @@
     }
   },
   "errors": {
-    "machine": {
-      "personalMcpOwnerOnly": "Only who connected this computer can lend its own MCP servers to an agent."
-    }
+    "machine": {}
   }
 }

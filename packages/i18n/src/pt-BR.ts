@@ -6642,9 +6642,6 @@ export const ptBR = {
       failed: "Não deu para salvar. Tente de novo.",
       use: "Usar",
       brain: {
-        personalMcpTitle: "Usar meus MCPs deste computador",
-        personalMcpHint:
-          "O Claude Code também carrega os servidores MCP e as configurações que você tem neste computador (Premiere, Figma desktop, ferramentas locais). Só quem conectou o computador liga isso.",
         model: "Chave de API",
         modelText: "Pago por uso. Conta no orçamento do {{name}}.",
         modelText_female: "Pago por uso. Conta no orçamento da {{name}}.",
@@ -17398,7 +17395,6 @@ export const ptBR = {
       windowsOneGemini:
         "No Windows, um computador usa uma conta do Gemini por vez. Remova a outra conta do Gemini deste computador para entrar com esta.",
       brainUnavailable: "Essa IA ainda não está configurada em {{computer}}. Configure lá, ou escolha outra.",
-      personalMcpOwnerOnly: "Só quem conectou este computador pode emprestar os servidores MCP dele a um agente.",
       offline: "{{name}} está fora do ar agora. Tente de novo quando ele voltar.",
       paused: "{{name}} está pausado: nada novo começa nele até ele ser retomado.",
       timeout: "O computador não respondeu a tempo. Tente de novo.",
