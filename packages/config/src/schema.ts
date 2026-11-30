@@ -1395,6 +1395,21 @@ export const envVars = {
     description: "Where `FEEDBACK_RELAY` sends a feedback (as JSON in a POST).",
     section: "Operator",
   },
+  PERSONAL_MCP_AGENTS: {
+    schema: z
+      .string()
+      .optional()
+      .transform((value) =>
+        (value ?? "")
+          .split(",")
+          .map((entry) => entry.trim().replace(/^@/, "").toLowerCase())
+          .filter(Boolean),
+      ),
+    description:
+      "Agents whose Claude Code on their computer also loads that computer owner's own MCP servers and settings (`~/.claude.json`: stdio servers and localhost ones such as a desktop app's), by handle, separated by commas, in every workspace of this server. Those servers are called by Claude Code itself, outside the Tool Gateway: no approvals and no audit entry for them. Only for a server whose operator owns those computers. Unset (default): none.",
+    section: "Agents",
+    example: "martin,roger",
+  },
   OPS_REPORT_EMAIL: {
     schema: z
       .string()

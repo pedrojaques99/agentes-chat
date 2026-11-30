@@ -107,7 +107,6 @@ import {
   turnAsks,
 } from "./mcp";
 import { isInside, resolveForAgent, runTmpEnv } from "./paths";
-import { withLentMcp } from "./personal-mcp";
 import { resetIso } from "./plan-usage";
 import { claudeAtLeast, REPO_PLUGIN_MIN_CLAUDE, repoPlugin, repoPluginPrint } from "./repo-plugin";
 import type { Spawn } from "./scope-gate";
@@ -2647,9 +2646,7 @@ export class BrainManager {
     return final;
   }
 
-  private async turnInner(asked: BrainTurnRequest, ctx: BrainTurnContext): Promise<WireBrainEvent> {
-    // The owner's own MCP servers, where this computer's `personal-mcp.json` lends them to the agent.
-    const req = withLentMcp(asked, ctx.agent, ctx.delegated !== undefined);
+  private async turnInner(req: BrainTurnRequest, ctx: BrainTurnContext): Promise<WireBrainEvent> {
     if (this.closed) return errorEvent("runner_stopping", "The runner is stopping.", true);
     if (req.kind !== "claude_code") {
       return errorEvent("unsupported", `This runner has no ${String(req.kind)} brain.`, true);
@@ -2742,8 +2739,7 @@ export class BrainManager {
    * the agent's last turn's on the same account (`guessed`), never another sign-in's. Never before a turn of the
    * agent's on that account kept its process here, nor past the agent's cap with none of its processes idle.
    */
-  async prewarm(asked: BrainWarmRequest, ctx: BrainTurnContext): Promise<BrainWarmReply> {
-    const req = withLentMcp(asked, ctx.agent, ctx.delegated !== undefined);
+  async prewarm(req: BrainWarmRequest, ctx: BrainTurnContext): Promise<BrainWarmReply> {
     const no: BrainWarmReply = { open: false, started: false };
     if (this.closed || req.kind !== "claude_code") return no;
     const lastTurn = this.lastTurn(ctx.agent.id, req.account);

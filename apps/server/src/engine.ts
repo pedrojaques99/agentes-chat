@@ -775,11 +775,13 @@ export function buildEngine(o: EngineOptions) {
   };
   // A background run (a routine's) keeps no computer process alive after its turn.
   const brains: RunExecutorDeps["brains"] = {
-    claude_code: (_agent, run, setup) =>
+    claude_code: (agent, run, setup) =>
       createClaudeCodeBrain({
         hub: machineHub,
         pubsub: adapters.pubsub,
         agentScope,
+        // The computer owner's own MCP servers and settings, for the agents the operator lists (`PERSONAL_MCP_AGENTS`).
+        personalMcp: () => config.PERSONAL_MCP_AGENTS.includes(agent.handle.toLowerCase()),
         mcpToken: () => setup.mcpToken(),
         permissions: turnPermissions,
         keepAlive: !run.background,
