@@ -2397,6 +2397,8 @@
     "customizeSidebar": "Zijbalk aanpassen",
     "sidebarMenu": {
       "title": "Zijbalk",
+      "hideRightHand": "{{name}} verbergen",
+      "showRightHand": "{{name}} tonen",
       "newChannel": "Nieuw kanaal",
       "newChannelPersonal": "Nieuw groepsgesprek",
       "addToChannels": "Nieuw kanaal",

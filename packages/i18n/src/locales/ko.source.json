@@ -5887,6 +5887,12 @@
   "shell.sidebarMenu.title": {
     "value": "Sidebar"
   },
+  "shell.sidebarMenu.hideRightHand": {
+    "value": "Hide {{name}}"
+  },
+  "shell.sidebarMenu.showRightHand": {
+    "value": "Show {{name}}"
+  },
   "shell.sidebarMenu.newChannel": {
     "value": "New channel"
   },
@@ -59869,23 +59875,13 @@
   "live.sheet.fn.YEARFRAC": {
     "value": "The share of a year between two dates"
   },
-  "agentPage": {
-    "work": {
-      "brain": {}
-    }
+  "connectors.can.visantlabs.1": {
+    "value": "Read brand guidelines and past work"
   },
-  "connectors": {
-    "can": {
-      "visantlabs": {
-        "1": "Read brand guidelines and past work",
-        "2": "Generate mockups and images (uses credits)"
-      }
-    },
-    "descriptions": {
-      "visantlabs": "Brand guidelines, mockups and image generation."
-    }
+  "connectors.can.visantlabs.2": {
+    "value": "Generate mockups and images (uses credits)"
   },
-  "errors": {
-    "machine": {}
+  "connectors.descriptions.visantlabs": {
+    "value": "Brand guidelines, mockups and image generation."
   }
 }

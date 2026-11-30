@@ -2400,6 +2400,8 @@
     "customizeSidebar": "Seitenleiste anpassen",
     "sidebarMenu": {
       "title": "Seitenleiste",
+      "hideRightHand": "{{name}} ausblenden",
+      "showRightHand": "{{name}} anzeigen",
       "newChannel": "Neuer Kanal",
       "newChannelPersonal": "Neue Gruppenunterhaltung",
       "addToChannels": "Neuer Kanal",

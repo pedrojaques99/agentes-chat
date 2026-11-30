@@ -2320,6 +2320,8 @@
     "customizeSidebar": "사이드바 맞춤 설정",
     "sidebarMenu": {
       "title": "사이드바",
+      "hideRightHand": "{{name}} 숨기기",
+      "showRightHand": "{{name}} 표시",
       "newChannel": "새 채널",
       "newChannelPersonal": "새 그룹 대화",
       "addToChannels": "새 채널",

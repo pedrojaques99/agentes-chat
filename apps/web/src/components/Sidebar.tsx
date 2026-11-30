@@ -387,9 +387,12 @@ export function Sidebar() {
   // …and the unread and latest ones as soon as the workspace opens.
   usePrefetchRecent(orgId);
   // The right hand (ADR 0137): the first of the agents; outside its audience, none.
-  const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
+  const rightHandAgent = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
   const dmOf = new Map((dms.data ?? []).map((d) => [d.with.id, d]));
-  const rightHandDm = rightHand ? dmOf.get(rightHand.id) : undefined;
+  const rightHandDm = rightHandAgent ? dmOf.get(rightHandAgent.id) : undefined;
+  // The person may take it off their sidebar (the sidebar's menu); it comes back while its DM has something unread.
+  const [rightHandHidden, setRightHandHidden] = useRightHandHidden(me.user.id, orgId);
+  const rightHand = rightHandAgent && (!rightHandHidden || (rightHandDm?.unread ?? 0) > 0) ? rightHandAgent : undefined;
   // New agent: one dialog for every way in (ADR 0164); outside the shell (a test's page), the full form.
   const newAgentDialog = useNewAgent();
   const newAgent = () =>
@@ -585,6 +588,17 @@ export function Sidebar() {
     ...createAgentItem,
     ...(invites ? [item("invite", t("sidebarDms.invite"), "personAdd", () => invite?.open())] : []),
     item("team", t("shell.team"), "agent", () => void navigate({ to: "/org/$orgId/team", params: { orgId } })),
+    ...(rightHandAgent
+      ? [
+          rightHandHidden
+            ? item("showRightHand", t("shell.sidebarMenu.showRightHand", { name: rightHandAgent.name }), "eye", () =>
+                setRightHandHidden(false),
+              )
+            : item("hideRightHand", t("shell.sidebarMenu.hideRightHand", { name: rightHandAgent.name }), "eyeOff", () =>
+                setRightHandHidden(true),
+              ),
+        ]
+      : []),
     ...(personal ? [{ kind: "separator" as const }, sectionOrder.restore] : []),
   ]);
   const channelsPart = channelsShown && (
@@ -1055,6 +1069,19 @@ function CreateAgentTile({ onOpen }: { onOpen: () => void }) {
       <span className="sidebar__item-label">{t("shell.createAgent")}</span>
     </Button>
   );
+}
+
+/** Whether this person took the right hand off their sidebar in this workspace, remembered in this browser. */
+function useRightHandHidden(userId: string, orgId: string) {
+  const key = `${STORAGE_KEYS.sidebarRightHandHidden}.${userId}.${orgId}`;
+  const [saved, setSaved] = useState(() => ({ key, hidden: storage.get(key) === "1" }));
+  if (saved.key !== key) setSaved({ key, hidden: storage.get(key) === "1" });
+  const set = (hidden: boolean) => {
+    if (hidden) storage.set(key, "1");
+    else storage.remove(key);
+    setSaved({ key, hidden });
+  };
+  return [saved.hidden, set] as const;
 }
 
 /** The fixed parts, one of the person's own channel sections as `section:<id>` (ADR 0260), a sector's agents as `sector:<id>`. */
@@ -1945,6 +1972,7 @@ function AgentRow({
       agentId={a.id}
       name={a.name}
       size="sm"
+      framed={false}
       presence={working && shown?.presence === "working" ? null : (shown?.presence ?? null)}
       presenceLabel={word ?? undefined}
       badge={count.badge}
@@ -2061,7 +2089,14 @@ function RightHandRow({
       data-unread={unread > 0}
       data-right-hand=""
     >
-      <AgentAvatar agentId={a.id} name={a.name} size="sm" presence={shown?.presence ?? null} badge={count.badge} />
+      <AgentAvatar
+        agentId={a.id}
+        name={a.name}
+        size="sm"
+        framed={false}
+        presence={shown?.presence ?? null}
+        badge={count.badge}
+      />
       {list === "detailed" ? (
         <ListLines name={a.name} tag={tag} time={lastLine?.time} line={<LastLine last={lastLine} />} />
       ) : (

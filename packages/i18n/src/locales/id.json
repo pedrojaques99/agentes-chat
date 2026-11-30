@@ -2320,6 +2320,8 @@
     "customizeSidebar": "Sesuaikan sidebar",
     "sidebarMenu": {
       "title": "Bilah samping",
+      "hideRightHand": "Sembunyikan {{name}}",
+      "showRightHand": "Tampilkan {{name}}",
       "newChannel": "Kanal baru",
       "newChannelPersonal": "Percakapan grup baru",
       "addToChannels": "Kanal baru",

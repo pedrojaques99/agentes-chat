@@ -2541,6 +2541,8 @@
     "customizeSidebar": "Настроить боковую панель",
     "sidebarMenu": {
       "title": "Боковая панель",
+      "hideRightHand": "Скрыть {{name}}",
+      "showRightHand": "Показать {{name}}",
       "newChannel": "Новый канал",
       "newChannelPersonal": "Новая групповая беседа",
       "addToChannels": "Новый канал",

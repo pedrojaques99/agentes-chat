@@ -2501,6 +2501,8 @@ export const ptBR = {
     /** The sidebar's own menu (right click on its empty space), its headers' + and its rows' hover buttons. */
     sidebarMenu: {
       title: "Barra lateral",
+      hideRightHand: "Esconder {{name}}",
+      showRightHand: "Mostrar {{name}}",
       newChannel: "Novo canal",
       newChannelPersonal: "Nova conversa em grupo",
       addToChannels: "Novo canal",

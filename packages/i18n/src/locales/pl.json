@@ -2540,6 +2540,8 @@
     "customizeSidebar": "Dostosuj pasek boczny",
     "sidebarMenu": {
       "title": "Pasek boczny",
+      "hideRightHand": "Ukryj {{name}}",
+      "showRightHand": "Pokaż {{name}}",
       "newChannel": "Nowy kanał",
       "newChannelPersonal": "Nowa rozmowa grupowa",
       "addToChannels": "Nowy kanał",

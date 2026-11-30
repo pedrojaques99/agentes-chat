@@ -2392,6 +2392,8 @@
     "customizeSidebar": "Kenar çubuğunu özelleştir",
     "sidebarMenu": {
       "title": "Kenar çubuğu",
+      "hideRightHand": "{{name}} gizle",
+      "showRightHand": "{{name}} göster",
       "newChannel": "Yeni kanal",
       "newChannelPersonal": "Yeni grup sohbeti",
       "addToChannels": "Yeni kanal",

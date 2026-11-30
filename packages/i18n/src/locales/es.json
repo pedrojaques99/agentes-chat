@@ -2466,6 +2466,8 @@
     "customizeSidebar": "Personalizar la barra lateral",
     "sidebarMenu": {
       "title": "Barra lateral",
+      "hideRightHand": "Ocultar a {{name}}",
+      "showRightHand": "Mostrar a {{name}}",
       "newChannel": "Nuevo canal",
       "newChannelPersonal": "Nueva conversación en grupo",
       "addToChannels": "Nuevo canal",

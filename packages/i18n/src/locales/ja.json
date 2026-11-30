@@ -2320,6 +2320,8 @@
     "customizeSidebar": "サイドバーをカスタマイズ",
     "sidebarMenu": {
       "title": "サイドバー",
+      "hideRightHand": "{{name}} を非表示",
+      "showRightHand": "{{name}} を表示",
       "newChannel": "新しいチャンネル",
       "newChannelPersonal": "新しいグループ会話",
       "addToChannels": "新しいチャンネル",

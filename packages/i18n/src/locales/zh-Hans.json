@@ -2320,6 +2320,8 @@
     "customizeSidebar": "自定义侧边栏",
     "sidebarMenu": {
       "title": "侧边栏",
+      "hideRightHand": "隐藏 {{name}}",
+      "showRightHand": "显示 {{name}}",
       "newChannel": "新建频道",
       "newChannelPersonal": "新建群组对话",
       "addToChannels": "新建频道",

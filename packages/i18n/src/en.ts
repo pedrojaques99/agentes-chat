@@ -2577,6 +2577,9 @@ export const en = {
     /** The sidebar's own menu (right click on its empty space), its headers' + and its rows' hover buttons. */
     sidebarMenu: {
       title: "Sidebar",
+      /** The right hand off the sidebar and back (it returns by itself while its DM has something unread). */
+      hideRightHand: "Hide {{name}}",
+      showRightHand: "Show {{name}}",
       newChannel: "New channel",
       /** A personal workspace calls its channels group conversations (ADR 0159). */
       newChannelPersonal: "New group conversation",
