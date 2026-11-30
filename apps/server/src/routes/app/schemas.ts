@@ -783,6 +783,15 @@ export const Channel = z
         "Channel list only: its first agents, in the order they joined (at most 4); a personal workspace's group conversation shows them as its face (ADR 0159).",
     }),
     agentCount: z.number().int().optional().openapi({ description: "Channel list only: how many agents it has." }),
+    personIds: z.array(z.string()).optional().openapi({
+      description:
+        "Channel list only: its first people other than you, in the order they joined (at most 4); the phone shows them after its agents as the channel's face (ADR 0159).",
+    }),
+    personCount: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: "Channel list only: how many people it has besides you." }),
     lastMessage: z
       .object({
         id: z.uuid(),
@@ -1472,6 +1481,12 @@ export const AgentSetup = z
   })
   .openapi("AgentSetup");
 
+/** An agent's AI as a setup that puts it back (`remember: false`), as stored: any effort or context it had. */
+export const AgentSetupBefore = AgentSetup.extend({
+  effort: z.string().nullable().optional(),
+  contextTokens: z.number().nullable().optional(),
+});
+
 export const AgentSetupResult = z
   .object({
     agentId: z.uuid(),
@@ -1501,6 +1516,14 @@ export const AgentSetupResult = z
     opensPlan: z.literal(true).optional().openapi({
       description:
         "It lets more people talk to it on its owner's plan, someone else's (in a preview: would): that owner gets an email, so the apps ask first.",
+    }),
+    before: AgentSetupBefore.optional().openapi({
+      description:
+        "Changed (not a preview): what it thought with before (its Autonomia when that changed), as a setup that puts it back (`remember: false`).",
+    }),
+    differs: z.literal(true).optional().openapi({
+      description:
+        "An undo (`remember: false`): it took the setup, yet doesn't think as it says in every part (an account of its own, whom it answers, its Autonomia).",
     }),
   })
   .openapi("AgentSetupResult");

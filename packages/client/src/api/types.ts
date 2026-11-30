@@ -263,6 +263,11 @@ export interface FeedbackFile {
 
 export interface AuthConfig {
   socialProviders: { google: boolean; github: boolean; apple?: boolean };
+  /**
+   * The address people open (`PUBLIC_URL`, no trailing slash): links handed out use it, also from a native server's
+   * loopback address on the computer that runs it (ADR 0265 §5). Absent: a server too old to say.
+   */
+  publicUrl?: string;
   signupOpen: boolean;
   firstRun: boolean;
   /** No account yet, and the first one only through the owner link (`/owner#claim=…`; absent: false). */
@@ -1755,6 +1760,12 @@ export interface Channel {
    */
   agentIds?: string[];
   agentCount?: number;
+  /**
+   * Channel list only: its first people other than me, in the order they joined (at most 4), and how many there are.
+   * The phone shows them after its agents as the channel's face (ADR 0159, amendment of 2026-11-29).
+   */
+  personIds?: string[];
+  personCount?: number;
 }
 
 /** A key a channel may change for a role or a person (ADR 0134). */
@@ -7410,6 +7421,10 @@ export interface AgentSetupResult {
   autonomy?: { from: CommandApproval; to: CommandApproval };
   /** It lets more people talk to it on its owner's plan, someone else's: the apps ask first (`setupPlanQuestion`). */
   opensPlan?: true;
+  /** Changed: what it thought with before (its Autonomia when that changed), a setup that puts it back (Desfazer). */
+  before?: AgentSetup;
+  /** A Desfazer: it took the setup, yet isn't back as it was in every part (its account, whom it answers, Autonomia). */
+  differs?: true;
 }
 
 /** `GET …/agent-setup`: what a new agent starts thinking with (the last setup saved or used on others). */

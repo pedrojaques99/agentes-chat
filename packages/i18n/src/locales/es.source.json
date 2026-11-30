@@ -1700,6 +1700,15 @@
   "auth.desktop.reopen": {
     "value": "Open the browser again"
   },
+  "auth.desktop.timedOut": {
+    "value": "That sign-in timed out"
+  },
+  "auth.desktop.timedOutLead": {
+    "value": "Nothing came back from the browser in 10 minutes. Start again when you're ready."
+  },
+  "auth.desktop.startAgain": {
+    "value": "Start again"
+  },
   "auth.desktop.otherWay": {
     "value": "Sign in another way"
   },
@@ -6472,6 +6481,30 @@
   "sidebarColumn.label": {
     "value": "Tools"
   },
+  "sidebarColumn.settings": {
+    "value": "Settings"
+  },
+  "sidebarColumn.settingsWorkspace": {
+    "value": "{{org}} settings"
+  },
+  "sidebarColumn.settingsWorkspaceDesc": {
+    "value": "People, agents, connectors and the plan."
+  },
+  "sidebarColumn.settingsPersonalDesc": {
+    "value": "Your account, agents, connectors and the plan."
+  },
+  "sidebarColumn.find": {
+    "value": "Search"
+  },
+  "sidebarColumn.settingsServer": {
+    "value": "This server"
+  },
+  "sidebarColumn.settingsDevice": {
+    "value": "This {{device}}"
+  },
+  "sidebarColumn.settingsDeviceDesc": {
+    "value": "Folders, tools and the app."
+  },
   "sidebarColumn.unreadCount": {
     "value": {
       "one": "{{name}}, {{count}} unread",
@@ -6587,7 +6620,7 @@
     "value": "This server only opens on the computer it runs on, so your phone can't reach it."
   },
   "openOnPhone.localOnlyHow": {
-    "value": "In the agentes.chat app on that computer, turn on Reach it from your phone and teammates in Preferences › Servers. Then come back here."
+    "value": "In the agentes.chat app on that computer, turn on Reach it from your phone and teammates in Settings › Server on this {{device}}. Then come back here."
   },
   "openOnPhone.localOnlyHere": {
     "value": "Turn on Reach it from your phone and teammates. Then come back here."
@@ -6990,6 +7023,111 @@
   },
   "team.list.none": {
     "value": "No agent matches."
+  },
+  "team.list.bulk.label": {
+    "value": "Selected agents"
+  },
+  "team.list.bulk.select": {
+    "value": "Select"
+  },
+  "team.list.bulk.pick": {
+    "value": "Select {{name}}"
+  },
+  "team.list.bulk.pickAll": {
+    "value": "Select all agents"
+  },
+  "team.list.bulk.clear": {
+    "value": "Clear selection"
+  },
+  "team.list.bulk.ai": {
+    "value": "Change AI"
+  },
+  "team.list.bulk.sector": {
+    "value": "Change department"
+  },
+  "team.list.bulk.owner": {
+    "value": "Change owner"
+  },
+  "team.list.bulk.apply": {
+    "value": {
+      "one": "Apply to {{count}} agent",
+      "other": "Apply to {{count}} agents"
+    }
+  },
+  "team.list.bulk.cannotSector": {
+    "value": {
+      "one": "{{names}} stays as it is. Only someone who manages an agent changes its department.",
+      "other": "{{names}} stay as they are. Only someone who manages an agent changes its department."
+    }
+  },
+  "team.list.bulk.cannotOwner": {
+    "value": {
+      "one": "{{names}} stays as it is. Only someone who manages an agent changes its owner.",
+      "other": "{{names}} stay as they are. Only someone who manages an agent changes its owner."
+    }
+  },
+  "team.list.bulk.movedTo": {
+    "value": {
+      "one": "{{names}} moved to {{sector}}.",
+      "other": "{{names}} moved to {{sector}}."
+    }
+  },
+  "team.list.bulk.movedOut": {
+    "value": {
+      "one": "{{names}} has no department now.",
+      "other": "{{names}} have no department now."
+    }
+  },
+  "team.list.bulk.ownerSet": {
+    "value": {
+      "one": "{{owner}} now answers for {{names}}.",
+      "other": "{{owner}} now answers for {{names}}."
+    }
+  },
+  "team.list.bulk.ownerNone": {
+    "value": {
+      "one": "The admins now answer for {{names}}.",
+      "other": "The admins now answer for {{names}}."
+    }
+  },
+  "team.list.bulk.failed": {
+    "value": {
+      "one": "{{names}} didn't change. Try again.",
+      "other": "{{names}} didn't change. Try again."
+    }
+  },
+  "team.list.bulk.undone": {
+    "value": "Everything is back as it was."
+  },
+  "team.list.bulk.undoFailed": {
+    "value": {
+      "one": "{{names}} couldn't go back. Change it on its page.",
+      "other": "{{names}} couldn't go back. Change each one on its page."
+    }
+  },
+  "team.list.bulk.onApi": {
+    "value": {
+      "one": "{{names}} now thinks through the API: the plan it used isn't its new owner's.",
+      "other": "{{names}} now think through the API: the plans they used aren't their new owner's."
+    }
+  },
+  "team.list.bulk.ownerUndone": {
+    "value": {
+      "one": "{{names}} is back with whoever answered for it.",
+      "other": "{{names}} are back with whoever answered for them."
+    }
+  },
+  "team.list.bulk.undoPartial": {
+    "value": {
+      "one": "{{names}}'s AI couldn't go back. Change it on its page.",
+      "other": "The AIs of {{names}} couldn't go back. Change each one on its page."
+    }
+  },
+  "team.list.bulk.undoneSome": {
+    "value": {
+      "one": "{{names}} is back as it was.",
+      "other": "{{names}} are back as they were."
+    }
   },
   "team.chart.byLabel": {
     "value": "Org chart by"
@@ -15890,7 +16028,7 @@
     "value": "Click the agentes.chat icon by the clock"
   },
   "agentPage.work.steps.two": {
-    "value": "Preferences"
+    "value": "This {{device}} settings"
   },
   "agentPage.work.steps.three": {
     "value": "Turn on Browser"
@@ -15902,7 +16040,7 @@
     "value": "Open agentes"
   },
   "agentPage.work.steps.menuPrefs": {
-    "value": "Preferences…"
+    "value": "This {{device}} settings…"
   },
   "agentPage.work.steps.menuPause": {
     "value": "Pause"
@@ -15911,7 +16049,7 @@
     "value": "Quit"
   },
   "agentPage.work.steps.tools": {
-    "value": "Tools"
+    "value": "Folders and tools"
   },
   "agentPage.work.steps.commands": {
     "value": "Commands"
@@ -20087,7 +20225,7 @@
     "value": "This server only opens on the computer it runs on, so the people you invite can't open their invitation."
   },
   "invites.localOnlyHow": {
-    "value": "In the agentes.chat app on that computer, turn on Reach it from your phone and teammates in Preferences › Servers, or run agentes.chat on a server they can open. Then invite them."
+    "value": "In the agentes.chat app on that computer, turn on Reach it from your phone and teammates in Settings › Server on this {{device}}, or run agentes.chat on a server they can open. Then invite them."
   },
   "invites.localOnlyHere": {
     "value": "Turn on Reach it from your phone and teammates. Then invite them."
@@ -41998,13 +42136,13 @@
     "value": "computer"
   },
   "machines.thisMac.grantHere": {
-    "value": "It's this {{device}}: allow folders in the app's Preferences."
+    "value": "It's this {{device}}: allow folders in This {{device}} settings, under Folders and tools."
   },
   "machines.thisMac.openFolders": {
-    "value": "Open Folders"
+    "value": "Open Folders and tools"
   },
   "machines.thisMac.openServers": {
-    "value": "Open Servers"
+    "value": "Open Server on this {{device}}"
   },
   "machines.thisMac.openTools": {
     "value": "Open Tools"
@@ -42025,7 +42163,7 @@
     "value": "This {{device}} lost its connection {{ago}}"
   },
   "machines.thisMac.toolsOff": {
-    "value": "Off on this {{device}}. Turn it on in the app's Preferences, under Tools."
+    "value": "Off on this {{device}}. Turn it on in This {{device}} settings, under Folders and tools."
   },
   "machines.thisMac.noReport": {
     "value": "This {{device}} hasn't reported what it allows yet. Update the app."
@@ -42333,7 +42471,7 @@
     "value": "To allow more"
   },
   "machines.access.grantText": {
-    "value": "Allowing happens on the computer itself: open the agentes.chat app there (Preferences → Folders)."
+    "value": "Allowing happens on the computer itself: open the agentes.chat app there (Settings › This {{device}} › Folders and tools)."
   },
   "machines.access.grantTextTerminal": {
     "value": "Allowing happens on the computer itself, in its Terminal:"
@@ -45797,6 +45935,30 @@
   "settings.nav": {
     "value": "Settings sections"
   },
+  "settings.thisDevice.title": {
+    "value": "This {{device}}"
+  },
+  "settings.thisDevice.section.overview": {
+    "value": "Overview"
+  },
+  "settings.thisDevice.section.folders": {
+    "value": "Folders and tools"
+  },
+  "settings.thisDevice.section.server": {
+    "value": "Server on this {{device}}"
+  },
+  "settings.thisDevice.section.activity": {
+    "value": "Activity"
+  },
+  "settings.thisDevice.section.app": {
+    "value": "App settings"
+  },
+  "settings.thisDevice.needs": {
+    "value": {
+      "one": "{{count}} thing needs you",
+      "other": "{{count}} things need you"
+    }
+  },
   "settings.group.org": {
     "value": "Workspace"
   },
@@ -46437,7 +46599,7 @@
     "value": "Turned off in this server's settings (TELEMETRY=off)."
   },
   "settings.telemetry.envOffDesktop": {
-    "value": "Turned off in the agentes.chat app on this server's computer (Preferences › Servers)."
+    "value": "Turned off in the agentes.chat app on this server's computer (Settings › Server on this {{device}})."
   },
   "settings.telemetry.envOffHere": {
     "value": "Turned off in the agentes.chat app on this computer."
@@ -50450,7 +50612,7 @@
     "value": "Off"
   },
   "browser.machine.offHelp": {
-    "value": "Whoever connected the computer turns it on here or in the agentes.chat app on it: Preferences → Tools."
+    "value": "Whoever connected the computer turns it on here or in the agentes.chat app on it: Settings › This {{device}} › Folders and tools."
   },
   "browser.machine.needsCommand": {
     "value": "Needs a command"

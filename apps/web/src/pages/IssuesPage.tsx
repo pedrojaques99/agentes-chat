@@ -56,6 +56,7 @@ import {
   MenuSeparator,
   PageHeader,
   Refreshing,
+  ScrollArea,
   SearchField,
   Tip,
   Toolbar,
@@ -112,6 +113,7 @@ import {
 import { lookOf } from "@/lib/look";
 import { inPlaceClick } from "@/lib/navigate";
 import { useOpenParam } from "@/lib/open-param";
+import { publicOrigin } from "@/lib/public-origin";
 import { type ToastText, useToast } from "@/lib/toast";
 import { AssigneeFaces } from "./IssueAssignees";
 import { AddColumnDialog, Board, type CardState, type IssueGroup, useMoveIssue, usePatchIssue } from "./IssueBoard";
@@ -887,7 +889,11 @@ function StalledDialog({
       closeLabel={t("common.close")}
       width={560}
     >
-      <section className="ac-dialog__list issues-stalled__list" aria-label={t("issues.now.stalledTitle")}>
+      <ScrollArea
+        as="section"
+        className="ac-dialog__list issues-stalled__list"
+        aria-label={t("issues.now.stalledTitle")}
+      >
         {groups.map((g) => (
           <div key={g.agent.id} className="issues-stalled__group">
             <h3 className="issues-stalled__grouphead">
@@ -930,7 +936,7 @@ function StalledDialog({
             })}
           </div>
         ))}
-      </section>
+      </ScrollArea>
       <DialogFooter bar>
         {left.length > 0 ? (
           <Button
@@ -1386,7 +1392,7 @@ function useIssueMenu() {
         label: t("contextMenu.copyLink"),
         icon: "link",
         run: () =>
-          void copyText(`${window.location.origin}/org/${org.id}/issues/${i.number}`, () =>
+          void copyText(`${publicOrigin()}/org/${org.id}/issues/${i.number}`, () =>
             toast.show(t("contextMenu.linkCopied")),
           ),
       },
